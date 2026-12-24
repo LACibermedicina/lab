@@ -15,4 +15,4 @@ command -v git >/dev/null || { export DEBIAN_FRONTEND=noninteractive; apt-get up
 echo "==> baixando $REPO ($REF)"
 git clone --depth 1 --branch "$REF" "$REPO" "$TMP/lab" >/dev/null 2>&1
 cd "$TMP/lab"
-exec bash deploy/instalar.sh --ref "$REF" "$@"
+bash deploy/instalar.sh --ref "$REF" "$@"
