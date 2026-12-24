@@ -1,0 +1,20 @@
+# segredos — nunca comitar
+.env
+.env.*
+*.pem
+*.key
+id_*
+deploy_key*
+.htpasswd*
+
+# lixo de sistema e editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# runtime
+__pycache__/
+*.py[cod]
+*.log

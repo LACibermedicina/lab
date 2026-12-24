@@ -1,0 +1,154 @@
+# lab.m3d.pro
+
+Laboratório de soro antiofídico e doenças tropicais em rede. Duas ferramentas
+web, sem backend e sem banco de dados: tudo o que o usuário digita fica no
+navegador dele, em armazenamento local.
+
+Produção: **https://lab.m3d.pro**
+
+## Instalar no servidor
+
+Um comando, do zero ao site no ar com HTTPS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/LACibermedicina/lab/main/deploy/bootstrap.sh | sudo bash
+```
+
+Com opções:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/LACibermedicina/lab/main/deploy/bootstrap.sh \
+  | sudo bash -s -- --email voce@m3d.pro --senha equipe:umaSenhaBoa
+```
+
+O instalador se vira sozinho:
+
+1. instala o que faltar — Python 3, git, nginx, curl, apache2-utils;
+2. acha uma porta TCP livre a partir de **8099**, testando bind de verdade;
+3. cria o usuário de serviço `labm3d`, sem shell e sem home;
+4. clona este repositório em `/opt/lab-m3d` e sobe o serviço `lab-m3d` no
+   systemd, escutando só em `127.0.0.1`, com reinício automático;
+5. escreve o vhost do nginx para **lab.m3d.pro** e recarrega;
+6. libera 80 e 443 no `ufw`, se estiver ativo;
+7. confere se o domínio resolve para este servidor;
+8. se resolver, instala o certbot e emite o certificado, com redirecionamento
+   para HTTPS e renovação automática;
+9. testa o servidor interno e o caminho pelo nginx, e imprime a URL final.
+
+É idempotente: pode rodar de novo quantas vezes quiser.
+
+### Antes, aponte o DNS
+
+No painel do `m3d.pro`:
+
+| Tipo | Nome | Valor          | TTL |
+| ---- | ---- | -------------- | --- |
+| A    | lab  | 159.223.22.82  | 300 |
+
+Se rodar antes disso, o instalador deixa tudo pronto, avisa que o TLS ficou
+pendente e basta repetir o comando depois que o DNS propagar.
+
+### Opções do instalador
+
+| Opção | Efeito |
+| --- | --- |
+| `--email E` | e-mail para avisos de expiração do certificado |
+| `--porta N` | fixa a porta interna, N > 1000 |
+| `--dominio D` | outro subdomínio |
+| `--ref NOME` | instala uma branch ou tag em vez de `main` |
+| `--senha U:S` | protege o site com autenticação básica |
+| `--local` | usa os arquivos do checkout atual em vez de clonar |
+| `--sem-tls` | só HTTP, por enquanto |
+| `--sem-nginx` | sem domínio: serve direto em `http://IP:PORTA` |
+
+## Atualizar
+
+Do próprio servidor:
+
+```bash
+sudo bash /opt/lab-m3d/deploy/atualizar.sh
+```
+
+Ele faz `git fetch` e `reset --hard` na `main`, e reinicia o serviço.
+
+### Publicação automática a cada push
+
+O fluxo em `.github/workflows/deploy.yml` roda o `atualizar.sh` por SSH a cada
+push na `main`. Para ativar, configure em *Settings > Secrets and variables >
+Actions*:
+
+| Segredo | Valor |
+| --- | --- |
+| `SSH_HOST` | `159.223.22.82` |
+| `SSH_USER` | usuário com permissão de `sudo` |
+| `SSH_KEY` | chave privada de deploy, sem senha |
+| `SSH_KNOWN_HOSTS` | saída de `ssh-keyscan -H 159.223.22.82` |
+
+Gere a chave só para isso e limite o que ela pode fazer:
+
+```bash
+ssh-keygen -t ed25519 -f deploy_key -N "" -C "github-actions lab.m3d.pro"
+# no servidor, em ~/.ssh/authorized_keys do usuário de deploy:
+command="sudo bash /opt/lab-m3d/deploy/atualizar.sh main",no-port-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... github-actions
+```
+
+Com a diretiva `command=`, a chave só consegue disparar a atualização — nada
+mais. E crie o environment `producao` em *Settings > Environments* se quiser
+exigir aprovação manual antes de cada publicação.
+
+## Operar
+
+```bash
+systemctl status lab-m3d        # estado
+journalctl -u lab-m3d -f        # logs ao vivo
+systemctl restart lab-m3d       # reiniciar
+sudo bash /opt/lab-m3d/deploy/desinstalar.sh
+```
+
+## Estrutura
+
+```
+public/
+  index.html        página inicial
+  plataforma.html   Plataforma de Projeto (engajamento, administração, livro PDF)
+  territorio.html   Mapeamento territorial em três escalas
+serve.py            servidor estático, só biblioteca padrão do Python 3
+deploy/
+  bootstrap.sh      instalação em um comando, direto do GitHub
+  instalar.sh       instalação autoconfigurável
+  atualizar.sh      git pull e restart
+  desinstalar.sh    remove tudo
+```
+
+### Rodar localmente
+
+```bash
+python3 serve.py          # http://localhost:8099
+LAB_PORT=3000 python3 serve.py
+```
+
+## Segurança e dados
+
+- O servidor não recebe nada: não há formulário que poste, upload nem sessão.
+  Ele só entrega arquivos.
+- O serviço roda sem privilégios, com sistema de arquivos somente leitura,
+  limite de 256 MB e listagem de diretório desligada.
+- **O site é público por padrão.** Quem tiver o endereço vê tudo, inclusive o
+  orçamento e o pipeline de captação que forem preenchidos. Para fechar,
+  instale com `--senha usuario:senha`.
+- Os dados digitados ficam no navegador de cada pessoa. Nada é transmitido, e
+  dois computadores diferentes não veem o mesmo conteúdo.
+- Para uso com dado de paciente ou dado pessoal de terceiros, essa arquitetura
+  não serve: precisa de servidor com base legal, consentimento e plano de
+  proteção de dados aprovados.
+- Nunca comite chave privada, `.env` ou credencial neste repositório.
+
+## Diagnóstico
+
+| Sintoma | O que olhar |
+| --- | --- |
+| serviço em falha | `journalctl -u lab-m3d -n 50` |
+| nginx não recarrega | `nginx -t` aponta a linha com erro |
+| certbot falha | o DNS precisa resolver para este servidor e a porta 80 precisa estar aberta |
+| domínio não abre | compare `getent ahostsv4 lab.m3d.pro` com `hostname -I` |
+| porta ocupada | o instalador pula para a próxima livre e imprime qual usou |

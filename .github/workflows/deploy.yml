@@ -1,0 +1,61 @@
+name: Publicar em lab.m3d.pro
+
+# Dispara a cada push na main e também manualmente pela aba Actions.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'serve.py'
+      - 'deploy/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    # Crie o environment "producao" em Settings > Environments para exigir
+    # aprovação manual antes de cada publicação. Se não criar, o deploy é direto.
+    environment: producao
+
+    steps:
+      - name: Conferir que os segredos existem
+        run: |
+          : "${{ secrets.SSH_HOST }}" "${{ secrets.SSH_USER }}" "${{ secrets.SSH_KEY }}"
+          if [ -z "${{ secrets.SSH_HOST }}" ] || [ -z "${{ secrets.SSH_USER }}" ] || [ -z "${{ secrets.SSH_KEY }}" ]; then
+            echo "Faltam segredos. Configure SSH_HOST, SSH_USER, SSH_KEY e SSH_KNOWN_HOSTS." >&2
+            exit 1
+          fi
+
+      - name: Preparar a chave SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          # SSH_KNOWN_HOSTS evita aceitar cegamente a identidade do servidor.
+          # Gere com:  ssh-keyscan -H 159.223.22.82
+          printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Atualizar o servidor
+        run: |
+          ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes \
+              "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+              'sudo bash /opt/lab-m3d/deploy/atualizar.sh main'
+
+      - name: Conferir que o site respondeu
+        run: |
+          for i in 1 2 3 4 5; do
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://lab.m3d.pro/ || echo 000)
+            echo "tentativa $i: HTTP $codigo"
+            case "$codigo" in
+              200|401) exit 0 ;;   # 401 = site protegido por senha, o que é esperado
+            esac
+            sleep 5
+          done
+          echo "o site não respondeu como esperado" >&2
+          exit 1
