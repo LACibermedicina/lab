@@ -50,6 +50,7 @@ ARQ_MEMBROS = os.path.join(DADOS, "membros.json")
 ARQ_SEGREDO = os.path.join(DADOS, "segredo")
 
 COOKIE = "labsess"
+USUARIO_INSTALACAO = "__instalacao__"   # sessão provisória do primeiro acesso
 DURACAO = 12 * 3600          # sessão de 12 horas
 CORPO_MAX = 16 * 1024        # corpo de requisição máximo
 PBKDF2_ITER = 240_000
@@ -58,6 +59,8 @@ PBKDF2_ITER = 240_000
 PROTEGIDAS = {"/admin.html"}
 # páginas que só o admin abre
 SO_ADMIN = {"/admin.html"}
+# páginas de acesso normal: escondidas enquanto não existe nenhuma conta
+SO_COM_CONTA = {"/entrar.html", "/cadastro.html"}
 
 _trava = threading.Lock()
 _tentativas = {}             # ip -> [carimbos de tempo de falha]
@@ -97,6 +100,11 @@ def gravar_membros(m):
     with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
         json.dump(m, f, ensure_ascii=False, indent=2)
     os.replace(tmp, ARQ_MEMBROS)
+
+
+def em_instalacao():
+    """Verdadeiro enquanto o servidor não tem nenhuma conta."""
+    return len(ler_membros()) == 0
 
 
 # ------------------------------------------------------------- senhas
@@ -172,7 +180,7 @@ def marcar_falha(ip):
 
 # ------------------------------------------------------------ handler
 class Handler(SimpleHTTPRequestHandler):
-    server_version = "labm3d/2.0"
+    server_version = "labm3d/2.1"
     sys_version = ""
 
     # ---------- utilidades
@@ -188,6 +196,13 @@ class Handler(SimpleHTTPRequestHandler):
             return None
         email = verificar(c[COOKIE].value)
         if not email:
+            return None
+        if email == USUARIO_INSTALACAO:
+            # só vale enquanto nenhuma conta existe; some no instante em que
+            # a primeira é criada
+            if em_instalacao():
+                return {"email": "", "nome": "Primeiro acesso", "organizacao": "",
+                        "papel": "admin", "provisorio": True}
             return None
         m = ler_membros().get(email)
         if not m or m.get("status") != "aprovado":
@@ -206,6 +221,12 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(corpo)
+
+    def redirecionar(self, destino):
+        self.send_response(HTTPStatus.FOUND)
+        self.send_header("Location", destino)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def ler_json(self):
         try:
@@ -260,6 +281,40 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.json_resp(200, {"ok": True, "status": "aprovado", "primeiro": True})
             return self.json_resp(200, {"ok": True, "status": "pendente"})
 
+        if rota == "/api/instalar/entrar":
+            if not em_instalacao():
+                return self.json_resp(409, {"erro": "A instalação já foi concluída."})
+            self.log_message("primeiro acesso aberto a partir de %s", ip)
+            return self.json_resp(200, {"ok": True},
+                                  cookie=self.cookie_sessao(assinar(USUARIO_INSTALACAO)))
+
+        if rota == "/api/instalar/criar":
+            if not em_instalacao():
+                return self.json_resp(409, {"erro": "A instalação já foi concluída."})
+            eu = self.quem()
+            if not eu or not eu.get("provisorio"):
+                return self.json_resp(403, {"erro": "Abra o primeiro acesso antes de criar a conta."})
+            d = self.ler_json() or {}
+            erro = valida_cadastro(d)
+            if erro:
+                return self.json_resp(400, {"erro": erro})
+            email = d["email"].strip().lower()
+            with _trava:
+                if not em_instalacao():
+                    return self.json_resp(409, {"erro": "A instalação já foi concluída."})
+                sal, hsh = cifrar(d["senha"])
+                gravar_membros({email: {
+                    "nome": d["nome"].strip()[:120],
+                    "organizacao": (d.get("organizacao") or "").strip()[:120],
+                    "motivo": "Conta criada no primeiro acesso ao servidor",
+                    "sal": sal, "hash": hsh,
+                    "papel": "admin", "status": "aprovado",
+                    "criado": int(time.time()),
+                }})
+            self.log_message("conta de administrador criada: %s", email)
+            return self.json_resp(200, {"ok": True, "email": email},
+                                  cookie=self.cookie_sessao(assinar(email)))
+
         if rota == "/api/entrar":
             if limitado(ip):
                 return self.json_resp(429, {"erro": "Muitas tentativas. Espere cinco minutos."})
@@ -310,6 +365,11 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         rota = self.path.split("?")[0]
 
+        if rota == "/api/estado":
+            return self.json_resp(200, {"instalacao": em_instalacao(),
+                                        "contas": len(ler_membros()),
+                                        "versao": self.server_version})
+
         if rota == "/api/eu":
             eu = self.quem()
             return self.json_resp(200, eu or {"papel": "visitante"})
@@ -325,14 +385,17 @@ class Handler(SimpleHTTPRequestHandler):
                      for e, v in sorted(m.items(), key=lambda kv: kv[1].get("criado", 0), reverse=True)]
             return self.json_resp(200, {"membros": lista})
 
+        # enquanto não há conta nenhuma, tudo converge para o primeiro acesso
+        if em_instalacao() and rota in SO_COM_CONTA:
+            return self.redirecionar("/inicio.html")
+        if not em_instalacao() and rota == "/inicio.html":
+            return self.redirecionar("/entrar.html")
+
         if rota in PROTEGIDAS:
             eu = self.quem()
             if not eu or (rota in SO_ADMIN and eu["papel"] != "admin"):
-                self.send_response(HTTPStatus.FOUND)
-                self.send_header("Location", "/entrar.html?proximo=" + rota)
-                self.send_header("Content-Length", "0")
-                self.end_headers()
-                return
+                destino = "/inicio.html" if em_instalacao() else "/entrar.html?proximo=" + rota
+                return self.redirecionar(destino)
 
         return super().do_GET()
 
@@ -400,12 +463,61 @@ def cmd_listar():
                                        v.get("papel", ""), v.get("status", "")))
 
 
+def cmd_diagnostico():
+    ok = True
+
+    def linha(rotulo, valor, bom=True):
+        print("  %-28s %s%s" % (rotulo, valor, "" if bom else "   <-- verificar"))
+        return bom
+
+    print("\ndiagnóstico do lab.m3d.pro\n")
+    print("versão do servidor:  %s" % "2.1 (com contas e primeiro acesso)")
+    ok &= linha("pasta servida", RAIZ, os.path.isdir(RAIZ))
+    ok &= linha("diretório de estado", DADOS, os.path.isdir(DADOS) or True)
+
+    try:
+        _garantir_dir()
+        teste = os.path.join(DADOS, ".escrita")
+        with open(teste, "w") as f:
+            f.write("1")
+        os.remove(teste)
+        ok &= linha("estado gravável", "sim")
+    except OSError as e:
+        ok &= linha("estado gravável", "NÃO: %s" % e, False)
+
+    faltando = [a for a in ("index.html", "entrar.html", "cadastro.html",
+                            "inicio.html", "admin.html", "acesso.css",
+                            "cena.js", "sessao.js")
+                if not os.path.isfile(os.path.join(RAIZ, a))]
+    ok &= linha("páginas de acesso", "todas presentes" if not faltando
+                else "faltam: " + ", ".join(faltando), not faltando)
+
+    m = ler_membros()
+    linha("contas cadastradas", str(len(m)))
+    if not m:
+        print("\n  Nenhuma conta ainda: o servidor está em MODO DE INSTALAÇÃO.")
+        print("  Abra http://SEU-ENDERECO/inicio.html e entre sem senha para criar a primeira.")
+    else:
+        admins = [e for e, v in m.items() if v.get("papel") == "admin" and v.get("status") == "aprovado"]
+        pend = [e for e, v in m.items() if v.get("status") == "pendente"]
+        ok &= linha("administradores ativos", ", ".join(admins) if admins else "NENHUM", bool(admins))
+        linha("pedidos pendentes", str(len(pend)))
+        if not admins:
+            print("\n  Sem admin ativo. Recupere com:")
+            print("    sudo python3 %s --criar-admin seu@email" % os.path.abspath(__file__))
+
+    linha("cookie marcado Secure", "sim" if HTTPS else "não (sem HTTPS na frente)")
+    print("\n%s\n" % ("tudo certo" if ok else "há itens a verificar acima"))
+
+
 def main():
     if len(sys.argv) > 1:
         if sys.argv[1] == "--criar-admin":
             return cmd_criar_admin(sys.argv[2:])
         if sys.argv[1] == "--listar":
             return cmd_listar()
+        if sys.argv[1] in ("--diagnostico", "--diagnóstico"):
+            return cmd_diagnostico()
         sys.exit("opção desconhecida: %s" % sys.argv[1])
 
     if not os.path.isdir(RAIZ):
@@ -419,7 +531,9 @@ def main():
     print("lab.m3d.pro servindo %s em http://%s:%d (%d cadastro(s))"
           % (RAIZ, HOST, PORTA, n), flush=True)
     if n == 0:
-        print("nenhum cadastro ainda: o primeiro a se cadastrar vira admin", flush=True)
+        print("MODO DE INSTALACAO: nenhuma conta ainda.", flush=True)
+        print("Abra /inicio.html e entre sem senha para criar a conta de administrador.", flush=True)
+        print("Enquanto isso, quem tiver o endereco pode fazer isso: conclua agora.", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

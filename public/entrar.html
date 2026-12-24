@@ -92,6 +92,12 @@
     try{
       var r=await fetch("api/entrar",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({email:email,senha:s})});
+      if(r.status===404 || (r.headers.get("content-type")||"").indexOf("json")===-1){
+        dizer("erro", "<b>Este servidor ainda roda a versão sem contas.</b><br>"+
+          "Atualize no servidor e recarregue:<br>"+
+          "<code style='font-size:11.5px'>sudo bash /opt/lab-m3d/deploy/atualizar.sh</code>");
+        botao.disabled=false; botao.textContent="Entrar como membro"; return;
+      }
       var d=await r.json().catch(function(){return {}});
       if(r.ok){
         dizer("ok","Bem-vindo, "+(d.nome||"")+". Abrindo…");

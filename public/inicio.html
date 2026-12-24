@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primeiro acesso — lab.m3d.pro</title>
+<link rel="stylesheet" href="acesso.css">
+<style>
+.passos{display:flex;gap:8px;margin-bottom:22px}
+.passo{flex:1;height:4px;border-radius:99px;background:var(--line);transition:background .4s}
+.passo.on{background:var(--brand)}
+.etapa{display:none}
+.etapa.ativa{display:block;animation:sobe .5s cubic-bezier(.2,.7,.3,1) both}
+.chave{display:grid;place-items:center;width:62px;height:62px;border-radius:18px;background:var(--brand-s);margin-bottom:18px}
+.risco{background:#fdf3df;border:1px solid #f0dcae;color:#7d5906;border-radius:12px;padding:12px 14px;
+  font-size:12.5px;line-height:1.55;margin-bottom:20px}
+.risco b{font-weight:680}
+</style>
+</head>
+<body>
+<div class="tela">
+
+  <section class="palco" aria-hidden="true">
+    <div class="cena"></div>
+    <div class="dizer">
+      <h2>Servidor novo, sem nenhuma conta</h2>
+      <p>Entre sem senha para abrir a instalação e criar a conta de administrador. Depois disso esta porta fecha sozinha.</p>
+    </div>
+  </section>
+
+  <main class="lado">
+    <div class="caixa">
+      <div class="marca sobe">
+        <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M12 6.5c-3.6 0-5.6 2.4-5.6 5.2 0 4.1 5.6 4.7 5.6 7.9 0 1.9-1.5 3-3.2 3" fill="none" stroke="#0f9d6e" stroke-width="2.3" stroke-linecap="round"/>
+          <path d="M19 10h6.2l-2.1 4.1V22a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3v-7.9L14 10h5z" fill="none" stroke="#0ea3b5" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M16.3 19.2h7.3V22a3 3 0 0 1-3 3h-1.3a3 3 0 0 1-3-3z" fill="#0ea3b5" opacity=".3"/>
+        </svg>
+        <div><b>lab.m3d.pro</b><small>Primeiro acesso ao servidor</small></div>
+      </div>
+
+      <div class="passos" aria-hidden="true">
+        <div class="passo on" id="p1"></div>
+        <div class="passo" id="p2"></div>
+      </div>
+
+      <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+      <!-- etapa 1 -------------------------------------------------- -->
+      <section class="etapa ativa" id="etapa1">
+        <div class="chave">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0a7a55" stroke-width="1.8" stroke-linecap="round">
+            <rect x="4" y="10" width="16" height="10" rx="2.5"/>
+            <path d="M8 10V7a4 4 0 0 1 8 0"/>
+            <circle cx="12" cy="15" r="1.4" fill="#0a7a55" stroke="none"/>
+          </svg>
+        </div>
+        <h1>Entrar sem senha</h1>
+        <p class="sub">Este servidor ainda não tem nenhuma conta, então o primeiro acesso é liberado. Entre e crie a conta de administrador na etapa seguinte.</p>
+
+        <div class="risco">
+          <b>Conclua agora.</b> Enquanto não houver uma conta, qualquer pessoa que
+          chegue a este endereço consegue abrir esta mesma porta. Assim que você
+          criar a conta, ela fecha e não volta a abrir.
+        </div>
+
+        <button class="btn" id="abrir">Abrir o primeiro acesso</button>
+        <p class="nota">Se preferir fazer pelo terminal do servidor:<br>
+          <code style="font-size:11.5px">sudo python3 /opt/lab-m3d/serve.py --criar-admin voce@m3d.pro</code></p>
+      </section>
+
+      <!-- etapa 2 -------------------------------------------------- -->
+      <section class="etapa" id="etapa2">
+        <h1>Criar a conta de administrador</h1>
+        <p class="sub">Esta conta aprova os próximos cadastros. Guarde a senha: não há recuperação por e-mail.</p>
+
+        <form id="form" novalidate>
+          <div class="campo">
+            <input type="text" id="nome" placeholder=" " autocomplete="name" required>
+            <label for="nome">Nome completo</label>
+          </div>
+          <div class="campo">
+            <input type="email" id="email" placeholder=" " autocomplete="username" required>
+            <label for="email">E-mail</label>
+          </div>
+          <div class="campo">
+            <input type="text" id="organizacao" placeholder=" " autocomplete="organization">
+            <label for="organizacao">Organização</label>
+          </div>
+          <div class="campo">
+            <input type="password" id="senha" placeholder=" " autocomplete="new-password" required>
+            <label for="senha">Senha, mínimo de 10 caracteres</label>
+            <button type="button" class="olho" id="olho" aria-label="Mostrar a senha">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <div class="forca"><i id="barra"></i></div>
+          <div class="forca-txt" id="forcaTxt"></div>
+          <button class="btn" type="submit" id="criar">Criar conta e fechar a instalação</button>
+        </form>
+      </section>
+
+      <p class="nota" id="rodape">Guardamos nome, e-mail, organização e um resumo criptográfico da senha. A senha em si não é armazenada.</p>
+    </div>
+  </main>
+</div>
+
+<script src="cena.js" defer></script>
+<script>
+(function(){
+  "use strict";
+  var aviso=document.getElementById("aviso"),
+      abrir=document.getElementById("abrir"),
+      e1=document.getElementById("etapa1"), e2=document.getElementById("etapa2"),
+      p2=document.getElementById("p2"),
+      senha=document.getElementById("senha"), barra=document.getElementById("barra"),
+      txt=document.getElementById("forcaTxt"), olho=document.getElementById("olho"),
+      criar=document.getElementById("criar"), form=document.getElementById("form");
+
+  function dizer(tipo,texto){
+    aviso.className="aviso "+tipo; aviso.innerHTML=texto;
+    if(tipo==="erro"){ aviso.classList.remove("treme"); void aviso.offsetWidth; aviso.classList.add("treme"); }
+  }
+  function semBackend(r){
+    return r.status===404 || r.status===501 ||
+      (r.headers.get("content-type")||"").indexOf("json")===-1;
+  }
+  var RECADO_VERSAO =
+    "<b>Este servidor ainda roda a versão sem contas.</b><br>Atualize no servidor e recarregue esta página:<br>" +
+    "<code style='font-size:11.5px'>sudo bash /opt/lab-m3d/deploy/atualizar.sh</code>";
+
+  // se a instalação já foi concluída, o lugar certo é a tela de entrar
+  fetch("api/estado").then(function(r){
+    if(semBackend(r)) { dizer("erro", RECADO_VERSAO); abrir.disabled=true; return null; }
+    return r.json();
+  }).then(function(d){
+    if(d && d.instalacao===false) location.replace("entrar.html");
+  }).catch(function(){
+    dizer("erro","Não foi possível falar com o servidor.");
+  });
+
+  abrir.onclick=async function(){
+    abrir.disabled=true; abrir.innerHTML='<span class="carga"></span>Abrindo…';
+    try{
+      var r=await fetch("api/instalar/entrar",{method:"POST"});
+      if(semBackend(r)){ dizer("erro",RECADO_VERSAO); abrir.disabled=false; abrir.textContent="Abrir o primeiro acesso"; return; }
+      var d=await r.json().catch(function(){return {};});
+      if(r.ok){
+        aviso.className="aviso";
+        e1.classList.remove("ativa"); e2.classList.add("ativa"); p2.classList.add("on");
+        document.getElementById("nome").focus();
+        if(window.encherFrasco) window.encherFrasco(.25);
+        return;
+      }
+      if(r.status===409){ dizer("info","A instalação já foi concluída. Indo para a tela de entrar…");
+        setTimeout(function(){location.replace("entrar.html");},1200); return; }
+      dizer("erro", d.erro || "Não foi possível abrir o primeiro acesso.");
+    }catch(e){ dizer("erro","Falha de conexão com o servidor."); }
+    abrir.disabled=false; abrir.textContent="Abrir o primeiro acesso";
+  };
+
+  olho.onclick=function(){
+    var m=senha.type==="text"; senha.type=m?"password":"text";
+    olho.setAttribute("aria-label", m?"Mostrar a senha":"Ocultar a senha"); senha.focus();
+  };
+
+  function forca(s){
+    if(!s) return 0;
+    var p=Math.min(s.length/18,1)*0.6, t=0;
+    if(/[a-z]/.test(s))t++; if(/[A-Z]/.test(s))t++; if(/[0-9]/.test(s))t++; if(/[^A-Za-z0-9]/.test(s))t++;
+    p+=(t/4)*0.4; if(s.length<10) p=Math.min(p,0.34);
+    return Math.max(0,Math.min(1,p));
+  }
+  var R=[[0.35,"Curta demais","#cf4750"],[0.6,"Razoável","#b8810d"],[0.82,"Boa","#0ea3b5"],[1.01,"Muito boa","#0f9d6e"]];
+  senha.addEventListener("input",function(){
+    var f=forca(senha.value); barra.style.width=(f*100).toFixed(0)+"%";
+    for(var i=0;i<R.length;i++){ if(f<R[i][0]){ barra.style.background=R[i][2];
+      txt.textContent=senha.value?R[i][1]:""; txt.style.color=R[i][2]; break; } }
+    if(window.encherFrasco) window.encherFrasco(Math.max(.25,f));
+  });
+
+  form.addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    var corpo={ nome:document.getElementById("nome").value.trim(),
+                email:document.getElementById("email").value.trim(),
+                organizacao:document.getElementById("organizacao").value.trim(),
+                senha:senha.value };
+    if(corpo.nome.length<3) return dizer("erro","Informe o nome completo.");
+    if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(corpo.email)) return dizer("erro","E-mail inválido.");
+    if(corpo.senha.length<10) return dizer("erro","A senha precisa de pelo menos 10 caracteres.");
+
+    criar.disabled=true; criar.innerHTML='<span class="carga"></span>Criando…';
+    try{
+      var r=await fetch("api/instalar/criar",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(corpo)});
+      var d=await r.json().catch(function(){return {};});
+      if(r.ok){
+        form.style.display="none";
+        dizer("ok","<b>Conta criada e instalação fechada.</b><br>Você já está dentro como administrador. Abrindo a página inicial…");
+        if(window.encherFrasco) window.encherFrasco(1);
+        setTimeout(function(){ location.href="./"; },1400);
+        return;
+      }
+      dizer("erro", d.erro || "Não foi possível criar a conta.");
+    }catch(e){ dizer("erro","Falha de conexão com o servidor."); }
+    criar.disabled=false; criar.textContent="Criar conta e fechar a instalação";
+  });
+})();
+</script>
+</body>
+</html>

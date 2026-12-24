@@ -72,18 +72,52 @@ O site tem três níveis de acesso:
 | **Membro** | conta aprovada | tudo isso mais o modo de administração: custos, participantes, previsões, captação e painel do gestor |
 | **Administrador** | conta com perfil de admin | tudo, mais a aprovação de novos cadastros em `/admin.html` |
 
-### Primeiro acesso
+### Primeiro acesso, sem senha
 
-**O primeiro cadastro feito no servidor vira administrador automaticamente.** Faça
-o seu em `https://lab.m3d.pro/cadastro.html` logo depois de instalar, antes de
-divulgar o endereço. Alternativa pela linha de comando:
+Servidor recém-instalado não tem conta nenhuma e entra em **modo de instalação**.
+Nesse estado, `/entrar.html`, `/cadastro.html` e `/admin.html` levam todos para
+`/inicio.html`, onde o acesso é liberado em duas etapas:
+
+1. **Entrar sem senha** — um clique abre uma sessão provisória de administrador.
+2. **Criar a conta** — nome, e-mail e senha. A conta nasce como admin, a sessão
+   provisória vira a conta real e o modo de instalação fecha para sempre.
+
+```
+https://lab.m3d.pro/inicio.html
+```
+
+Enquanto não houver conta, quem chegar a esse endereço consegue abrir a mesma
+porta. Faça isso logo depois de instalar, antes de divulgar o endereço. Se
+preferir fechar antes mesmo de abrir o navegador, crie a conta pelo terminal:
 
 ```bash
 sudo python3 /opt/lab-m3d/serve.py --criar-admin voce@m3d.pro
-sudo python3 /opt/lab-m3d/serve.py --listar
 ```
 
-Sem a senha no comando, uma é gerada e mostrada uma única vez.
+Sem a senha no comando, uma é gerada e mostrada uma única vez. Esse mesmo
+comando recupera o acesso se a senha do admin se perder.
+
+### Diagnóstico
+
+Se o login não funcionar, rode no servidor:
+
+```bash
+sudo python3 /opt/lab-m3d/serve.py --diagnostico
+sudo python3 /opt/lab-m3d/serve.py --listar
+curl -s localhost:PORTA/api/estado
+```
+
+O diagnóstico confere a pasta servida, se o diretório de estado é gravável, se
+as páginas de acesso existem, quantas contas há e se sobrou algum administrador
+ativo.
+
+**Erro mais comum:** o servidor está rodando uma versão anterior, sem o módulo
+de contas, e `/api/entrar` responde 404. As telas de acesso detectam isso e
+dizem o que fazer. A correção é:
+
+```bash
+sudo bash /opt/lab-m3d/deploy/atualizar.sh
+```
 
 ### Como funciona o cadastro
 
@@ -174,6 +208,7 @@ sudo bash /opt/lab-m3d/deploy/desinstalar.sh
 ```
 public/
   index.html        página inicial, com estado da sessão
+  inicio.html       primeiro acesso sem senha, só enquanto não há conta
   entrar.html       login ilustrado e animado
   cadastro.html     pedido de acesso como membro
   admin.html        aprovação de cadastros, só para admin
@@ -226,3 +261,5 @@ LAB_PORT=3000 python3 serve.py
 | porta ocupada | o instalador pula para a próxima livre e imprime qual usou |
 | ninguém consegue entrar | `sudo python3 /opt/lab-m3d/serve.py --listar` mostra situação de cada conta |
 | perdeu o acesso de admin | `sudo python3 /opt/lab-m3d/serve.py --criar-admin seu@email` redefine a senha |
+| login diz que não foi possível | `--diagnostico` no servidor; quase sempre é versão antiga sem o módulo de contas |
+| quer refazer a instalação | pare o serviço, apague `/var/lib/lab-m3d/membros.json`, suba de novo: volta ao modo de instalação |
