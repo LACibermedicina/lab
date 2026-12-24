@@ -60,6 +60,13 @@ pendente e basta repetir o comando depois que o DNS propagar.
 | `--local` | usa os arquivos do checkout atual em vez de clonar |
 | `--sem-tls` | só HTTP, por enquanto |
 | `--sem-nginx` | sem domínio: serve direto em `http://IP:PORTA` |
+| `--com-ip` | faz o nginx responder também pelo IP, enquanto o DNS não aponta |
+| `--sem-senha` | remove a autenticação básica |
+
+Com nginx na frente, o serviço escuta só em `127.0.0.1` — a porta interna não
+é alcançável de fora, e o vhost responde apenas pelo nome do domínio. Enquanto
+o DNS não apontar, use `--com-ip` para abrir pelo endereço numérico, ou crie a
+conta direto pelo terminal com `--criar-admin`.
 
 
 ## Visitante, membro e administrador
@@ -91,11 +98,13 @@ porta. Faça isso logo depois de instalar, antes de divulgar o endereço. Se
 preferir fechar antes mesmo de abrir o navegador, crie a conta pelo terminal:
 
 ```bash
-sudo python3 /opt/lab-m3d/serve.py --criar-admin voce@m3d.pro
+sudo python3 /opt/lab-m3d/serve.py --criar-admin
 ```
 
-Sem a senha no comando, uma é gerada e mostrada uma única vez. Esse mesmo
-comando recupera o acesso se a senha do admin se perder.
+Sem argumentos ele pergunta e-mail e senha no terminal, com a senha oculta.
+Dá para passar direto: `--criar-admin voce@m3d.pro suaSenhaLonga`. Sem a senha,
+uma é gerada e mostrada uma única vez. Esse mesmo comando recupera o acesso se
+a senha do admin se perder.
 
 ### Diagnóstico
 

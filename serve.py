@@ -430,12 +430,42 @@ class Handler(SimpleHTTPRequestHandler):
 
 # ------------------------------------------------------------ comandos
 def cmd_criar_admin(argv):
-    if not argv:
-        sys.exit("uso: serve.py --criar-admin EMAIL [SENHA]")
-    email = argv[0].strip().lower()
-    if not RE_EMAIL.match(email):
-        sys.exit("e-mail inválido")
-    senha = argv[1] if len(argv) > 1 else secrets.token_urlsafe(12)
+    import getpass
+
+    email = (argv[0].strip().lower() if argv else "")
+    while not RE_EMAIL.match(email):
+        if email:
+            print("e-mail inválido: %s" % email)
+        if not sys.stdin.isatty():
+            sys.exit("uso: serve.py --criar-admin EMAIL [SENHA]")
+        try:
+            email = input("e-mail do administrador: ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            sys.exit("\ncancelado")
+
+    gerada = False
+    if len(argv) > 1:
+        senha = argv[1]
+    elif sys.stdin.isatty():
+        while True:
+            try:
+                senha = getpass.getpass("senha (mínimo 10, vazio para gerar uma): ")
+            except (EOFError, KeyboardInterrupt):
+                sys.exit("\ncancelado")
+            if not senha:
+                senha = secrets.token_urlsafe(12)
+                gerada = True
+                break
+            if len(senha) < 10:
+                print("curta demais: use pelo menos 10 caracteres")
+                continue
+            if getpass.getpass("repita a senha: ") != senha:
+                print("as senhas não coincidem")
+                continue
+            break
+    else:
+        senha = secrets.token_urlsafe(12)
+        gerada = True
     with _trava:
         m = ler_membros()
         sal, hsh = cifrar(senha)
@@ -447,7 +477,7 @@ def cmd_criar_admin(argv):
         m[email] = atual
         gravar_membros(m)
     print("admin pronto: %s" % email)
-    if len(argv) < 2:
+    if gerada:
         print("senha gerada: %s" % senha)
         print("anote agora: ela não é mostrada de novo.")
 
@@ -510,15 +540,36 @@ def cmd_diagnostico():
     print("\n%s\n" % ("tudo certo" if ok else "há itens a verificar acima"))
 
 
+AJUDA = """
+lab.m3d.pro — servidor e cadastro de membros
+
+  python3 serve.py                      sobe o servidor
+  python3 serve.py --criar-admin [EMAIL [SENHA]]
+                                        cria ou promove um administrador;
+                                        sem argumentos, pergunta no terminal
+  python3 serve.py --listar             lista as contas
+  python3 serve.py --diagnostico        confere a instalação
+  python3 serve.py --ajuda              mostra isto
+
+Variáveis: LAB_PORT, LAB_ROOT, LAB_HOST, LAB_DADOS, LAB_HTTPS
+"""
+
+
 def main():
     if len(sys.argv) > 1:
-        if sys.argv[1] == "--criar-admin":
+        op = sys.argv[1]
+        if op in ("--criar-admin", "--criar-ad", "--criaradmin", "--admin", "--criar"):
             return cmd_criar_admin(sys.argv[2:])
-        if sys.argv[1] == "--listar":
+        if op in ("--listar", "--lista", "--list"):
             return cmd_listar()
-        if sys.argv[1] in ("--diagnostico", "--diagnóstico"):
+        if op in ("--diagnostico", "--diagnóstico", "--diag"):
             return cmd_diagnostico()
-        sys.exit("opção desconhecida: %s" % sys.argv[1])
+        if op in ("--ajuda", "--help", "-h"):
+            print(AJUDA)
+            return
+        print("opção desconhecida: %s" % op, file=sys.stderr)
+        print(AJUDA, file=sys.stderr)
+        sys.exit(2)
 
     if not os.path.isdir(RAIZ):
         sys.exit("pasta a servir não existe: %s" % RAIZ)

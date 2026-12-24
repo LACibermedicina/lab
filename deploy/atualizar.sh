@@ -28,7 +28,7 @@ if [[ $# -gt 0 ]]; then
   else
     aviso "argumento ignorado: '$1' não é um nome de branch. Usando 'main'."
   fi
-  [[ $# -gt 1 ]] && aviso "$(($#-1)) argumento(s) extra(s) ignorado(s)."
+  if [[ $# -gt 1 ]]; then aviso "$(($#-1)) argumento(s) extra(s) ignorado(s)."; fi
 fi
 
 # ------------------------------------------------- 2. o que está instalado
@@ -74,11 +74,11 @@ chown -R root:root "$ALVO"; chmod -R a+rX "$ALVO"
 DOMINIO="lab.m3d.pro"
 if [[ -f "$UNIT" ]] && ls /etc/nginx/sites-enabled/ >/dev/null 2>&1; then
   D="$(ls /etc/nginx/sites-enabled/ 2>/dev/null | grep -m1 '\.' || true)"
-  [[ -n "$D" && "$D" != "default" ]] && DOMINIO="$D"
+  if [[ -n "$D" && "$D" != "default" ]]; then DOMINIO="$D"; fi
 fi
 
 ARGS=(--dominio "$DOMINIO" --ref "$REF" --local)
-[[ -f /etc/nginx/.htpasswd-labm3d ]] && aviso "autenticação básica do nginx mantida"
+if [[ -f /etc/nginx/.htpasswd-labm3d ]]; then aviso "autenticação básica do nginx mantida"; fi
 
 passo "Reaplicando a configuração"
 bash "$ALVO/deploy/instalar.sh" "${ARGS[@]}"
@@ -86,7 +86,7 @@ bash "$ALVO/deploy/instalar.sh" "${ARGS[@]}"
 # ------------------------------------------------- 4. conferir
 passo "Conferindo"
 if systemctl is-active --quiet "$SERVICO"; then
-  PORTA="$(sed -n 's/^Environment=LAB_PORT=//p' "$UNIT" | head -1)"
+  PORTA="$(sed -n 's/^Environment=LAB_PORT=//p' "$UNIT" | head -1 || true)"
   CODIGO="$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 "http://127.0.0.1:${PORTA}/api/estado" || echo 000)"
   if [[ "$CODIGO" == "200" ]]; then
     echo "    módulo de contas respondendo:"

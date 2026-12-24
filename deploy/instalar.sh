@@ -16,6 +16,9 @@
 #   --sem-tls          não tentar certificado
 #   --sem-nginx        só o serviço, sem proxy nem domínio
 #   --senha USUARIO:SENHA   protege o site com autenticação básica
+#   --sem-senha        remove a autenticação básica
+#   --com-ip           faz o nginx responder também pelo IP do servidor,
+#                      útil enquanto o DNS do subdomínio não aponta
 #   --local            usa os arquivos desta pasta em vez de clonar do GitHub
 #   --ref NOME         branch ou tag a instalar          (padrão main)
 #
@@ -30,6 +33,8 @@ USAR_TLS=1
 USAR_NGINX=1
 BASICA=""
 LOCAL=0
+COM_IP=0
+TIRAR_SENHA=0
 REF="main"
 REPO="https://github.com/LACibermedicina/lab.git"
 
@@ -42,6 +47,8 @@ while [[ $# -gt 0 ]]; do
     --sem-tls)   USAR_TLS=0;   shift ;;
     --sem-nginx) USAR_NGINX=0; shift ;;
     --local)     LOCAL=1;      shift ;;
+    --com-ip)    COM_IP=1;     shift ;;
+    --sem-senha) TIRAR_SENHA=1; shift ;;
     --ref)       REF="$2";     shift 2 ;;
     --)          shift; break ;;
     -h|--help)   sed -n '2,28p' "$0"; exit 0 ;;
@@ -62,6 +69,7 @@ ORIGEM="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 passo(){ printf '\n\033[1;32m==>\033[0m %s\n' "$*"; }
 aviso(){ printf '\033[1;33m !\033[0m %s\n' "$*"; }
+erro(){ printf '\033[1;31m x\033[0m %s\n' "$*" >&2; }
 
 # ---------------------------------------------------------------- 1. pacotes
 passo "Instalando dependências"
@@ -80,7 +88,7 @@ if [[ ${#FALTAM[@]} -gt 0 ]]; then
   apt-get install -y -qq "${FALTAM[@]}"
 fi
 echo "    python: $(python3 -V 2>&1)"
-[[ $USAR_NGINX -eq 1 ]] && echo "    nginx:  $(nginx -v 2>&1)"
+if [[ $USAR_NGINX -eq 1 ]]; then echo "    nginx:  $(nginx -v 2>&1)"; fi
 
 # ------------------------------------------------------------------ 2. porta
 # tenta ocupar a porta de fato: funciona mesmo sem o ss instalado
@@ -110,13 +118,22 @@ if [[ -n "$PORTA" ]]; then
   done
 elif [[ -f "$UNIT" ]] && grep -q '^Environment=LAB_PORT=' "$UNIT"; then
   # reinstalação: mantém a porta que já está valendo, mesmo com o serviço no ar
-  PORTA="$(sed -n 's/^Environment=LAB_PORT=//p' "$UNIT" | head -1)"
+  PORTA="$(sed -n 's/^Environment=LAB_PORT=//p' "$UNIT" | head -1 || true)"
   passo "Reaproveitando a porta já configurada: $PORTA"
 else
   PORTA=8099
   while ! livre "$PORTA"; do PORTA=$((PORTA+1)); [[ $PORTA -lt 65535 ]] || { echo "sem porta livre" >&2; exit 1; }; done
 fi
 passo "Porta interna: $PORTA"
+
+SOLTOS="$(pgrep -f "python3 .*serve\.py" 2>/dev/null | grep -v "^$$\$" || true)"
+if [[ -n "$SOLTOS" ]]; then
+  CONTA="$(echo "$SOLTOS" | wc -l || true)"
+  if ! systemctl is-active --quiet "$SERVICO" 2>/dev/null; then
+    aviso "há $CONTA processo(s) do serve.py rodando fora do serviço; eles podem prender portas"
+    echo "    para encerrá-los:  sudo pkill -f 'python3 .*serve\.py'"
+  fi
+fi
 
 # o serviço só escuta fora se não houver proxy na frente
 if [[ $USAR_NGINX -eq 1 ]]; then BIND=127.0.0.1; else BIND=0.0.0.0; fi
@@ -136,7 +153,7 @@ elif [[ $LOCAL -eq 1 ]]; then
   cp -R "$ORIGEM/public" "$ALVO/public"
   cp -R "$ORIGEM/deploy" "$ALVO/deploy"
   cp "$ORIGEM/serve.py" "$ALVO/serve.py"
-  [[ -f "$ORIGEM/README.md" ]] && cp "$ORIGEM/README.md" "$ALVO/README.md"
+  [[ -f "$ORIGEM/README.md" ]] && cp "$ORIGEM/README.md" "$ALVO/README.md" || true
 elif [[ -d "$ALVO/.git" ]]; then
   echo "    atualizando o clone existente para $REF"
   git -C "$ALVO" remote set-url origin "$REPO"
@@ -156,8 +173,10 @@ chown -R root:root "$ALVO"; chmod -R a+rX "$ALVO"
 echo "    $(find "$ALVO/public" -type f | wc -l) arquivo(s) publicados"
 
 # --------------------------------------------------------------- 4. systemd
+IP_SERVIDOR="$( (hostname -I 2>/dev/null || true) | awk '{print $1}' || true)"
+
 EH_HTTPS=0
-[[ $USAR_NGINX -eq 1 && -d "/etc/letsencrypt/live/${DOMINIO}" ]] && EH_HTTPS=1
+if [[ $USAR_NGINX -eq 1 && -d "/etc/letsencrypt/live/${DOMINIO}" ]]; then EH_HTTPS=1; fi
 
 passo "Configurando o serviço systemd"
 cat > "/etc/systemd/system/${SERVICO}.service" <<UNIT
@@ -205,22 +224,55 @@ echo "    serviço ativo em ${BIND}:${PORTA}"
 
 # ----------------------------------------------------------- 5. senha opcional
 AUTH=""
+if [[ $TIRAR_SENHA -eq 1 ]]; then
+  rm -f /etc/nginx/.htpasswd-labm3d
+  passo "Autenticação básica removida"
+elif [[ -z "$BASICA" && -f /etc/nginx/.htpasswd-labm3d ]]; then
+  # reinstalação: preserva a senha já configurada
+  AUTH=$'        auth_basic "lab.m3d.pro";\n        auth_basic_user_file /etc/nginx/.htpasswd-labm3d;'
+  echo "    autenticação básica existente preservada"
+fi
 if [[ -n "$BASICA" && $USAR_NGINX -eq 1 ]]; then
   U="${BASICA%%:*}"; S="${BASICA#*:}"
-  htpasswd -bc /etc/nginx/.htpasswd-labm3d "$U" "$S" >/dev/null 2>&1
-  chmod 640 /etc/nginx/.htpasswd-labm3d; chown root:www-data /etc/nginx/.htpasswd-labm3d
+  if [[ -z "$U" || -z "$S" || "$U" == "$BASICA" ]]; then
+    erro "formato de --senha inválido; use USUARIO:SENHA"; exit 1
+  fi
+  if ! htpasswd -bc /etc/nginx/.htpasswd-labm3d "$U" "$S" >/dev/null 2>&1 \
+     || [[ ! -s /etc/nginx/.htpasswd-labm3d ]]; then
+    erro "não consegui criar o arquivo de senha do nginx"
+    echo "    verifique se o pacote apache2-utils está instalado" >&2
+    exit 1
+  fi
+  chmod 640 /etc/nginx/.htpasswd-labm3d
+  chown root:www-data /etc/nginx/.htpasswd-labm3d 2>/dev/null || true
   AUTH=$'        auth_basic "lab.m3d.pro";\n        auth_basic_user_file /etc/nginx/.htpasswd-labm3d;'
   passo "Autenticação básica ativada para o usuário $U"
 fi
 
 # ------------------------------------------------------------------ 6. nginx
 if [[ $USAR_NGINX -eq 1 ]]; then
-  passo "Configurando o nginx para $DOMINIO"
+  NOMES_EXTRA=""
+  if [[ $COM_IP -eq 1 && -n "$IP_SERVIDOR" ]]; then
+    NOMES_EXTRA=" ${IP_SERVIDOR}"
+    OUTROS=0
+    for sitio in /etc/nginx/sites-enabled/*; do
+      [[ -e "$sitio" ]] || continue
+      nome_sitio="$(basename "$sitio")"
+      if [[ "$nome_sitio" != "$DOMINIO" && "$nome_sitio" != "default" ]]; then
+        OUTROS=$((OUTROS + 1))
+      fi
+    done
+    if [[ "$OUTROS" -gt 0 ]]; then
+      aviso "há $OUTROS outro(s) site no nginx; responder pelo IP pode tirar deles o acesso por IP"
+    fi
+  fi
+
+  passo "Configurando o nginx para $DOMINIO${NOMES_EXTRA}"
   cat > "/etc/nginx/sites-available/${DOMINIO}" <<NGINX
 server {
     listen 80;
     listen [::]:80;
-    server_name ${DOMINIO};
+    server_name ${DOMINIO}${NOMES_EXTRA};
 
     access_log /var/log/nginx/${DOMINIO}.access.log;
     error_log  /var/log/nginx/${DOMINIO}.error.log;
@@ -267,19 +319,19 @@ fi
 # --------------------------------------------------------------------- 8. DNS
 IPS_LOCAIS="$(hostname -I 2>/dev/null || true)"
 IP_PUBLICO="$(curl -s --max-time 6 https://api.ipify.org 2>/dev/null || true)"
-[[ -n "$IP_PUBLICO" ]] && IPS_LOCAIS="$IPS_LOCAIS $IP_PUBLICO"
+if [[ -n "$IP_PUBLICO" ]]; then IPS_LOCAIS="$IPS_LOCAIS $IP_PUBLICO"; fi
 DNS_OK=0
 if [[ $USAR_NGINX -eq 1 ]]; then
   passo "Verificando o DNS de $DOMINIO"
-  RESOLVIDO="$(getent ahostsv4 "$DOMINIO" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')"
+  RESOLVIDO="$( (getent ahostsv4 "$DOMINIO" 2>/dev/null || true) | awk '{print $1}' | sort -u | tr '\n' ' ' || true)"
   if [[ -z "$RESOLVIDO" ]]; then
     aviso "$DOMINIO ainda não resolve. Crie o registro A apontando para este servidor."
   else
     echo "    $DOMINIO -> $RESOLVIDO"
     for ip in $RESOLVIDO; do
-      for meu in $IPS_LOCAIS; do [[ "$ip" == "$meu" ]] && DNS_OK=1; done
+      for meu in $IPS_LOCAIS; do if [[ "$ip" == "$meu" ]]; then DNS_OK=1; fi; done
     done
-    [[ $DNS_OK -eq 1 ]] && echo "    aponta para este servidor" || aviso "o DNS aponta para outro endereço"
+    if [[ $DNS_OK -eq 1 ]]; then echo "    aponta para este servidor"; else aviso "o DNS aponta para outro endereço"; fi
   fi
 fi
 
@@ -320,31 +372,44 @@ if [[ $USAR_NGINX -eq 1 ]]; then
   echo "    através do nginx: HTTP $CODIGO_H"
 fi
 
-IP1="$(echo $IPS_LOCAIS | awk '{print $1}')"
+IP1="$(echo $IPS_LOCAIS | awk '{print $1}' || true)"
 cat <<FIM
 
 ================================================================
  lab.m3d.pro no ar
 FIM
 if [[ $USAR_NGINX -eq 1 && $TEM_TLS -eq 1 ]]; then
-  echo "   https://${DOMINIO}"
+  echo "   https://${DOMINIO}/inicio.html"
 elif [[ $USAR_NGINX -eq 1 && $DNS_OK -eq 1 ]]; then
-  echo "   http://${DOMINIO}   (sem TLS ainda)"
+  echo "   http://${DOMINIO}/inicio.html   (sem TLS ainda)"
+elif [[ $USAR_NGINX -eq 1 && $COM_IP -eq 1 && -n "$IP_SERVIDOR" ]]; then
+  echo "   http://${IP_SERVIDOR}/inicio.html"
+  echo "   e, quando o DNS apontar:  http://${DOMINIO}/inicio.html"
 elif [[ $USAR_NGINX -eq 1 ]]; then
-  echo "   nginx pronto para ${DOMINIO}; falta o registro A no DNS"
-  echo "   depois de apontar, rode de novo:  sudo bash deploy/instalar.sh"
+  echo "   O nginx responde só pelo nome ${DOMINIO}, e o DNS ainda não aponta."
+  echo
+  echo "   Para abrir já, pelo IP, rode de novo acrescentando --com-ip:"
+  echo "     sudo bash ${ALVO}/deploy/instalar.sh --com-ip"
+  echo
+  echo "   Ou crie a conta direto por aqui, sem navegador:"
+  echo "     sudo python3 ${ALVO}/serve.py --criar-admin"
 else
-  echo "   http://${IP1}:${PORTA}"
+  echo "   http://${IP_SERVIDOR:-SEU-IP}:${PORTA}/inicio.html"
+fi
+if [[ -f /etc/nginx/.htpasswd-labm3d ]]; then
+  echo
+  echo "   O site pede usuário e senha do nginx antes de carregar."
+  echo "   Para tirar:  sudo bash ${ALVO}/deploy/instalar.sh --sem-senha"
 fi
 cat <<FIM
 
- acesso: o primeiro cadastro em /cadastro.html vira administrador
-         ou crie um agora:
-         sudo python3 ${ALVO}/serve.py --criar-admin voce@m3d.pro
+ primeiro acesso: /inicio.html entra sem senha e cria a conta de
+ administrador. Depois disso essa porta fecha sozinha.
 
  porta interna: ${PORTA}        serviço: ${SERVICO}
- logs:      journalctl -u ${SERVICO} -f
- atualizar: sudo bash deploy/atualizar.sh
- remover:   sudo bash deploy/desinstalar.sh
+ logs:        journalctl -u ${SERVICO} -f
+ diagnóstico: sudo python3 ${ALVO}/serve.py --diagnostico
+ atualizar:   sudo bash ${ALVO}/deploy/atualizar.sh
+ remover:     sudo bash ${ALVO}/deploy/desinstalar.sh
 ================================================================
 FIM
