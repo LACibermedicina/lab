@@ -31,6 +31,14 @@ a.app .go{margin-top:13px;font-size:12.5px;color:var(--brand-d);font-weight:620}
 .muted{font-size:12.5px;color:var(--ink3)}
 ul{margin:8px 0 0;padding-left:18px}
 li{margin-bottom:4px;font-size:13.5px;color:var(--ink2)}
+.acesso{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.acesso a,.acesso button{border:1px solid var(--line2);background:var(--surface);border-radius:999px;
+  padding:6px 14px;font-size:13px;cursor:pointer;color:var(--ink);text-decoration:none;transition:.18s;font-weight:550}
+.acesso a:hover,.acesso button:hover{border-color:var(--brand);color:var(--brand-d);background:var(--brand-s)}
+.acesso .forte{background:var(--brand);border-color:var(--brand);color:#fff}
+.acesso .forte:hover{background:var(--brand-d);border-color:var(--brand-d);color:#fff}
+.acesso .pt{width:8px;height:8px;border-radius:50%;display:inline-block}
+.so-membro{display:none}
 .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--ink3);font-size:12px}
 .rv{opacity:0;transform:translateY(14px);animation:up .6s cubic-bezier(.2,.7,.3,1) forwards}
 .rv:nth-child(2){animation-delay:.08s}.rv:nth-child(3){animation-delay:.16s}
@@ -47,6 +55,8 @@ li{margin-bottom:4px;font-size:13.5px;color:var(--ink2)}
       <path d="M16.3 19.2h7.3V22a3 3 0 0 1-3 3h-1.3a3 3 0 0 1-3-3z" fill="#0ea3b5" opacity=".3"/>
     </svg>
     <div class="brand"><div>lab.m3d.pro<small>Laboratório de soro antiofídico e doenças tropicais em rede</small></div></div>
+    <div style="flex:1"></div>
+    <div id="acesso" class="acesso"></div>
   </div>
 </header>
 
@@ -55,7 +65,7 @@ li{margin-bottom:4px;font-size:13.5px;color:var(--ink2)}
   <p class="lead">Instituto binacional de produção de soro com rede territorial de atendimento, entrega aérea e telessaúde. Piloto em Uirapuru, Goiás. Duas ferramentas abertas abaixo.</p>
 
   <div class="apps">
-    <a class="app rv" href="/plataforma.html">
+    <a class="app rv" href="plataforma.html">
       <div class="ic" style="background:var(--brand-s)">
         <svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" fill="none" stroke="#0a7a55" stroke-width="2" stroke-linecap="round"/></svg>
       </div>
@@ -63,12 +73,23 @@ li{margin-bottom:4px;font-size:13.5px;color:var(--ink2)}
       <p>Apresentação, níveis de engajamento, pontos críticos, participantes e vagas, custos, previsões, KPIs, sprints, licitações e captação. Exporta o livro PDF completo.</p>
       <div class="go">Abrir &rarr;</div>
     </a>
-    <a class="app rv" href="/territorio.html">
+    <a class="app rv" href="territorio.html">
       <div class="ic" style="background:var(--teal-s)">
         <svg width="24" height="24" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" fill="none" stroke="#0a7d8b" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#0a7d8b" stroke-width="1.6"/></svg>
       </div>
       <h3>Mapeamento territorial</h3>
       <p>Território em três escalas, epidemiologia, rede nacional, regional e municipal, cálculo de módulos de apoio, cadastro territorial, treinamento integrado e internacionalização.</p>
+      <div class="go">Abrir &rarr;</div>
+    </a>
+  </div>
+
+  <div class="apps so-membro" id="cartaoAdmin" style="margin-top:14px">
+    <a class="app" href="admin.html">
+      <div class="ic" style="background:var(--violet-s)">
+        <svg width="24" height="24" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="#6a5ad4" stroke-width="1.9"/><path d="M3 20c0-3.4 2.7-5.4 6-5.4s6 2 6 5.4" fill="none" stroke="#6a5ad4" stroke-width="1.9" stroke-linecap="round"/><path d="M17 11l1.8 1.8L22 9.6" fill="none" stroke="#6a5ad4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h3>Membros</h3>
+      <p>Aprovar ou recusar pedidos de cadastro e definir quem é administrador.</p>
       <div class="go">Abrir &rarr;</div>
     </a>
   </div>
@@ -95,5 +116,31 @@ li{margin-bottom:4px;font-size:13.5px;color:var(--ink2)}
 
   <div class="foot">lab.m3d.pro · Laboratório de soro antiofídico e doenças tropicais em rede</div>
 </div>
+<script>
+(function(){
+  "use strict";
+  var alvo=document.getElementById("acesso");
+  function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  fetch("api/eu").then(function(r){return r.ok?r.json():{papel:"visitante"};})
+   .catch(function(){return {papel:"visitante"};})
+   .then(function(eu){
+     if(!eu || eu.papel==="visitante"){
+       alvo.innerHTML='<i class="pt" style="background:#86a193"></i>Visitante'+
+         '<a href="entrar.html" class="forte">Entrar</a><a href="cadastro.html">Cadastrar</a>';
+       return;
+     }
+     var nome=(eu.nome||eu.email||"").split(" ")[0];
+     alvo.innerHTML='<i class="pt" style="background:#0f9d6e"></i><strong>'+esc(nome)+'</strong>'+
+       (eu.papel==="admin"?" · admin":" · membro")+'<button id="sair">Sair</button>';
+     if(eu.papel==="admin"){
+       var c=document.getElementById("cartaoAdmin"); if(c) c.style.display="grid";
+     }
+     document.getElementById("sair").onclick=function(){
+       fetch("api/sair",{method:"POST"}).catch(function(){}).then(function(){location.reload();});
+     };
+   });
+})();
+</script>
 </body>
 </html>

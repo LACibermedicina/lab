@@ -134,6 +134,9 @@ chown -R root:root "$ALVO"; chmod -R a+rX "$ALVO"
 echo "    $(find "$ALVO/public" -type f | wc -l) arquivo(s) publicados"
 
 # --------------------------------------------------------------- 4. systemd
+EH_HTTPS=0
+[[ $USAR_NGINX -eq 1 && -d "/etc/letsencrypt/live/${DOMINIO}" ]] && EH_HTTPS=1
+
 passo "Configurando o serviço systemd"
 cat > "/etc/systemd/system/${SERVICO}.service" <<UNIT
 [Unit]
@@ -148,6 +151,8 @@ Group=${USUARIO}
 Environment=LAB_PORT=${PORTA}
 Environment=LAB_ROOT=${ALVO}/public
 Environment=LAB_HOST=${BIND}
+Environment=LAB_DADOS=/var/lib/lab-m3d
+Environment=LAB_HTTPS=${EH_HTTPS}
 ExecStart=/usr/bin/python3 ${ALVO}/serve.py
 Restart=always
 RestartSec=3
@@ -157,6 +162,9 @@ PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
 ReadOnlyPaths=${ALVO}
+StateDirectory=lab-m3d
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/lab-m3d
 PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectControlGroups=yes
@@ -266,6 +274,9 @@ if [[ $USAR_NGINX -eq 1 && $USAR_TLS -eq 1 && $DNS_OK -eq 1 ]]; then
   if certbot --nginx -d "$DOMINIO" --redirect --non-interactive "${CB[@]}"; then
     TEM_TLS=1
     systemctl enable --quiet certbot.timer 2>/dev/null || true
+    # agora ha HTTPS: o cookie de sessao passa a ser marcado como Secure
+    sed -i 's/^Environment=LAB_HTTPS=.*/Environment=LAB_HTTPS=1/' "/etc/systemd/system/${SERVICO}.service"
+    systemctl daemon-reload && systemctl restart "${SERVICO}"
     echo "    certificado emitido; renovação automática ligada"
   else
     aviso "certbot falhou; o site segue no ar em HTTP"
@@ -300,6 +311,10 @@ else
   echo "   http://${IP1}:${PORTA}"
 fi
 cat <<FIM
+
+ acesso: o primeiro cadastro em /cadastro.html vira administrador
+         ou crie um agora:
+         sudo python3 ${ALVO}/serve.py --criar-admin voce@m3d.pro
 
  porta interna: ${PORTA}        serviço: ${SERVICO}
  logs:      journalctl -u ${SERVICO} -f

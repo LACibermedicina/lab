@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar — lab.m3d.pro</title>
+<link rel="stylesheet" href="acesso.css">
+</head>
+<body>
+<div class="tela">
+
+  <section class="palco" aria-hidden="true">
+    <div class="cena"></div>
+    <div class="dizer">
+      <h2>A rede que encurta a janela</h2>
+      <p>Pontos de antiveneno, cadeia de frio e retaguarda clínica ligados no mesmo território — para que a primeira ampola chegue antes.</p>
+    </div>
+  </section>
+
+  <main class="lado">
+    <div class="caixa">
+      <div class="marca sobe">
+        <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M12 6.5c-3.6 0-5.6 2.4-5.6 5.2 0 4.1 5.6 4.7 5.6 7.9 0 1.9-1.5 3-3.2 3" fill="none" stroke="#0f9d6e" stroke-width="2.3" stroke-linecap="round"/>
+          <path d="M19 10h6.2l-2.1 4.1V22a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3v-7.9L14 10h5z" fill="none" stroke="#0ea3b5" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M16.3 19.2h7.3V22a3 3 0 0 1-3 3h-1.3a3 3 0 0 1-3-3z" fill="#0ea3b5" opacity=".3"/>
+        </svg>
+        <div><b>lab.m3d.pro</b><small>Soro antiofídico e doenças tropicais em rede</small></div>
+      </div>
+
+      <h1 class="sobe">Entrar</h1>
+      <p class="sub sobe">Acesse como membro para abrir o modo de administração, ou siga como visitante para ver a apresentação e o mapeamento.</p>
+
+      <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+      <form id="form" class="sobe" novalidate>
+        <div class="campo">
+          <input type="email" id="email" name="email" placeholder=" " autocomplete="username" required>
+          <label for="email">E-mail</label>
+        </div>
+        <div class="campo">
+          <input type="password" id="senha" name="senha" placeholder=" " autocomplete="current-password" required>
+          <label for="senha">Senha</label>
+          <button type="button" class="olho" id="olho" aria-label="Mostrar a senha">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <button class="btn" type="submit" id="enviar">Entrar como membro</button>
+      </form>
+
+      <div class="ou sobe">ou</div>
+      <a href="./" style="text-decoration:none"><button class="btn fantasma" type="button">Continuar como visitante</button></a>
+
+      <p class="rodape sobe">Ainda não tem conta? <a href="cadastro.html">Cadastre-se como membro</a></p>
+
+      <p class="nota">Visitante vê a apresentação, a epidemiologia e o mapeamento territorial. Membro vê também custos, participantes, captação e o painel do gestor. O que cada pessoa digita nas ferramentas fica no navegador dela.</p>
+    </div>
+  </main>
+</div>
+
+<script src="cena.js" defer></script>
+<script>
+(function(){
+  "use strict";
+  var form=document.getElementById("form"), aviso=document.getElementById("aviso"),
+      botao=document.getElementById("enviar"), olho=document.getElementById("olho"),
+      senha=document.getElementById("senha");
+
+  function dizer(tipo,texto){
+    aviso.className="aviso "+tipo; aviso.textContent=texto;
+    if(tipo==="erro"){ aviso.classList.remove("treme"); void aviso.offsetWidth; aviso.classList.add("treme"); }
+  }
+  function proximo(){
+    var p=new URLSearchParams(location.search).get("proximo");
+    return (p && /^\/[A-Za-z0-9._\-\/]*$/.test(p)) ? p : "/";
+  }
+
+  olho.onclick=function(){
+    var mostrando = senha.type==="text";
+    senha.type = mostrando ? "password" : "text";
+    olho.setAttribute("aria-label", mostrando ? "Mostrar a senha" : "Ocultar a senha");
+    senha.focus();
+  };
+
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    var email=document.getElementById("email").value.trim(), s=senha.value;
+    if(!email||!s){ return dizer("erro","Preencha e-mail e senha."); }
+    botao.disabled=true; botao.innerHTML='<span class="carga"></span>Entrando…';
+    try{
+      var r=await fetch("api/entrar",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({email:email,senha:s})});
+      var d=await r.json().catch(function(){return {}});
+      if(r.ok){
+        dizer("ok","Bem-vindo, "+(d.nome||"")+". Abrindo…");
+        if(window.encherFrasco) window.encherFrasco(1);
+        setTimeout(function(){ location.href=proximo(); },620);
+        return;
+      }
+      dizer("erro", d.erro || "Não foi possível entrar.");
+    }catch(err){
+      dizer("erro","Falha de conexão com o servidor.");
+    }
+    botao.disabled=false; botao.textContent="Entrar como membro";
+  });
+})();
+</script>
+</body>
+</html>

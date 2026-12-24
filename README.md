@@ -61,6 +61,70 @@ pendente e basta repetir o comando depois que o DNS propagar.
 | `--sem-tls` | só HTTP, por enquanto |
 | `--sem-nginx` | sem domínio: serve direto em `http://IP:PORTA` |
 
+
+## Visitante, membro e administrador
+
+O site tem três níveis de acesso:
+
+| Nível | Como entra | O que vê |
+| --- | --- | --- |
+| **Visitante** | sem conta, direto | apresentação, epidemiologia, rede proposta e mapeamento territorial |
+| **Membro** | conta aprovada | tudo isso mais o modo de administração: custos, participantes, previsões, captação e painel do gestor |
+| **Administrador** | conta com perfil de admin | tudo, mais a aprovação de novos cadastros em `/admin.html` |
+
+### Primeiro acesso
+
+**O primeiro cadastro feito no servidor vira administrador automaticamente.** Faça
+o seu em `https://lab.m3d.pro/cadastro.html` logo depois de instalar, antes de
+divulgar o endereço. Alternativa pela linha de comando:
+
+```bash
+sudo python3 /opt/lab-m3d/serve.py --criar-admin voce@m3d.pro
+sudo python3 /opt/lab-m3d/serve.py --listar
+```
+
+Sem a senha no comando, uma é gerada e mostrada uma única vez.
+
+### Como funciona o cadastro
+
+Quem pede acesso em `/cadastro.html` entra como **pendente** e não consegue
+entrar até um administrador aprovar em `/admin.html`. O administrador aprova,
+recusa, remove e pode promover alguém a admin.
+
+### O que é guardado, e onde
+
+Em `/var/lib/lab-m3d/membros.json`, com permissão `0600` e dono do serviço:
+nome, e-mail, organização, o papel que a pessoa descreveu e o resumo da senha.
+A senha em si não é armazenada — é um PBKDF2-HMAC-SHA256 com sal próprio e
+240 mil iterações. A chave que assina os cookies fica em
+`/var/lib/lab-m3d/segredo`, criada na primeira execução.
+
+A sessão é um cookie assinado com HMAC, `HttpOnly`, `SameSite=Lax`, válido por
+12 horas, e marcado `Secure` quando há HTTPS. Três falhas de senha em cinco
+minutos bloqueiam o IP por mais cinco.
+
+### Uma honestidade sobre o limite disso
+
+A conta de membro é verificada no servidor, e a aprovação de cadastros também.
+Mas esconder o modo de administração dentro das ferramentas é separação de
+interface, não barreira de segurança: um visitante com conhecimento técnico
+consegue reexibir aqueles botões no próprio navegador.
+
+Isso não expõe dado de ninguém, porque **o conteúdo que cada pessoa digita nas
+ferramentas fica no navegador dela**, não no servidor. Não há nada guardado ali
+para vazar. O que o servidor protege de verdade é o cadastro de membros e a
+aprovação de acesso.
+
+Se o conteúdo do projeto não puder ser visto por estranhos nem como leitura,
+some a isso a autenticação do nginx na instalação:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/LACibermedicina/lab/main/deploy/bootstrap.sh \
+  | sudo bash -s -- --senha equipe:umaSenhaBoa
+```
+
+Aí o site inteiro passa a exigir senha antes mesmo de carregar.
+
 ## Atualizar
 
 Do próprio servidor:
@@ -109,10 +173,16 @@ sudo bash /opt/lab-m3d/deploy/desinstalar.sh
 
 ```
 public/
-  index.html        página inicial
+  index.html        página inicial, com estado da sessão
+  entrar.html       login ilustrado e animado
+  cadastro.html     pedido de acesso como membro
+  admin.html        aprovação de cadastros, só para admin
   plataforma.html   Plataforma de Projeto (engajamento, administração, livro PDF)
   territorio.html   Mapeamento territorial em três escalas
-serve.py            servidor estático, só biblioteca padrão do Python 3
+  acesso.css        estilo das telas de acesso
+  cena.js           ilustração animada do login
+  sessao.js         faixa de sessão dentro das ferramentas
+serve.py            servidor e cadastro de membros, só biblioteca padrão do Python 3
 deploy/
   bootstrap.sh      instalação em um comando, direto do GitHub
   instalar.sh       instalação autoconfigurável
@@ -129,8 +199,8 @@ LAB_PORT=3000 python3 serve.py
 
 ## Segurança e dados
 
-- O servidor não recebe nada: não há formulário que poste, upload nem sessão.
-  Ele só entrega arquivos.
+- O servidor recebe apenas cadastro e login. Não há upload nem formulário que
+  grave conteúdo do projeto.
 - O serviço roda sem privilégios, com sistema de arquivos somente leitura,
   limite de 256 MB e listagem de diretório desligada.
 - **O site é público por padrão.** Quem tiver o endereço vê tudo, inclusive o
@@ -142,6 +212,8 @@ LAB_PORT=3000 python3 serve.py
   não serve: precisa de servidor com base legal, consentimento e plano de
   proteção de dados aprovados.
 - Nunca comite chave privada, `.env` ou credencial neste repositório.
+- Faça backup de `/var/lib/lab-m3d/` se o cadastro de membros importar. Perder
+  o arquivo `segredo` derruba todas as sessões, mas não perde as contas.
 
 ## Diagnóstico
 
@@ -152,3 +224,5 @@ LAB_PORT=3000 python3 serve.py
 | certbot falha | o DNS precisa resolver para este servidor e a porta 80 precisa estar aberta |
 | domínio não abre | compare `getent ahostsv4 lab.m3d.pro` com `hostname -I` |
 | porta ocupada | o instalador pula para a próxima livre e imprime qual usou |
+| ninguém consegue entrar | `sudo python3 /opt/lab-m3d/serve.py --listar` mostra situação de cada conta |
+| perdeu o acesso de admin | `sudo python3 /opt/lab-m3d/serve.py --criar-admin seu@email` redefine a senha |

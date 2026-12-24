@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro de membro — lab.m3d.pro</title>
+<link rel="stylesheet" href="acesso.css">
+</head>
+<body>
+<div class="tela">
+
+  <section class="palco" aria-hidden="true">
+    <div class="cena"></div>
+    <div class="dizer">
+      <h2>O frasco enche conforme a senha</h2>
+      <p>Cada cadastro entra como pendente e é liberado por um administrador. A senha precisa de pelo menos dez caracteres.</p>
+    </div>
+  </section>
+
+  <main class="lado">
+    <div class="caixa">
+      <div class="marca sobe">
+        <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M12 6.5c-3.6 0-5.6 2.4-5.6 5.2 0 4.1 5.6 4.7 5.6 7.9 0 1.9-1.5 3-3.2 3" fill="none" stroke="#0f9d6e" stroke-width="2.3" stroke-linecap="round"/>
+          <path d="M19 10h6.2l-2.1 4.1V22a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3v-7.9L14 10h5z" fill="none" stroke="#0ea3b5" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M16.3 19.2h7.3V22a3 3 0 0 1-3 3h-1.3a3 3 0 0 1-3-3z" fill="#0ea3b5" opacity=".3"/>
+        </svg>
+        <div><b>lab.m3d.pro</b><small>Soro antiofídico e doenças tropicais em rede</small></div>
+      </div>
+
+      <h1 class="sobe">Cadastro de membro</h1>
+      <p class="sub sobe">Conte quem é você e qual seu papel no projeto. Um administrador libera o acesso.</p>
+
+      <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+      <form id="form" class="sobe" novalidate>
+        <div class="campo">
+          <input type="text" id="nome" placeholder=" " autocomplete="name" required>
+          <label for="nome">Nome completo</label>
+        </div>
+        <div class="campo">
+          <input type="email" id="email" placeholder=" " autocomplete="username" required>
+          <label for="email">E-mail</label>
+        </div>
+        <div class="campo">
+          <input type="text" id="organizacao" placeholder=" " autocomplete="organization">
+          <label for="organizacao">Organização</label>
+        </div>
+        <div class="campo">
+          <input type="password" id="senha" placeholder=" " autocomplete="new-password" required>
+          <label for="senha">Senha, mínimo de 10 caracteres</label>
+          <button type="button" class="olho" id="olho" aria-label="Mostrar a senha">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <div class="forca"><i id="barra"></i></div>
+        <div class="forca-txt" id="forcaTxt"></div>
+        <div class="campo">
+          <textarea id="motivo" placeholder=" " maxlength="500"></textarea>
+          <label for="motivo">Seu papel no projeto</label>
+        </div>
+        <button class="btn" type="submit" id="enviar">Pedir acesso</button>
+      </form>
+
+      <p class="rodape sobe">Já tem conta? <a href="entrar.html">Entrar</a> &nbsp;·&nbsp; <a href="./">Continuar como visitante</a></p>
+
+      <p class="nota">Guardamos nome, e-mail, organização, o papel que você descreveu e um resumo criptográfico da senha — a senha em si não é armazenada. Esses dados ficam no servidor do projeto e servem só para controlar o acesso. Para pedir remoção, fale com um administrador.</p>
+    </div>
+  </main>
+</div>
+
+<script src="cena.js" defer></script>
+<script>
+(function(){
+  "use strict";
+  var form=document.getElementById("form"), aviso=document.getElementById("aviso"),
+      botao=document.getElementById("enviar"), senha=document.getElementById("senha"),
+      barra=document.getElementById("barra"), txt=document.getElementById("forcaTxt"),
+      olho=document.getElementById("olho");
+
+  function dizer(tipo,texto){
+    aviso.className="aviso "+tipo; aviso.innerHTML=texto;
+    if(tipo==="erro"){ aviso.classList.remove("treme"); void aviso.offsetWidth; aviso.classList.add("treme"); }
+    aviso.scrollIntoView({block:"nearest",behavior:"smooth"});
+  }
+
+  olho.onclick=function(){
+    var mostrando = senha.type==="text";
+    senha.type = mostrando ? "password" : "text";
+    olho.setAttribute("aria-label", mostrando ? "Mostrar a senha" : "Ocultar a senha");
+    senha.focus();
+  };
+
+  // força: comprimento e variedade, sem exigir símbolo obrigatório
+  function forca(s){
+    if(!s) return 0;
+    var p = Math.min(s.length/18, 1) * 0.6;
+    var tipos = 0;
+    if(/[a-z]/.test(s)) tipos++;
+    if(/[A-Z]/.test(s)) tipos++;
+    if(/[0-9]/.test(s)) tipos++;
+    if(/[^A-Za-z0-9]/.test(s)) tipos++;
+    p += (tipos/4) * 0.4;
+    if(s.length < 10) p = Math.min(p, 0.34);
+    return Math.max(0, Math.min(1, p));
+  }
+  var ROTULOS=[[0.35,"Curta demais","#cf4750"],[0.6,"Razoável","#b8810d"],[0.82,"Boa","#0ea3b5"],[1.01,"Muito boa","#0f9d6e"]];
+
+  senha.addEventListener("input", function(){
+    var f=forca(senha.value);
+    barra.style.width=(f*100).toFixed(0)+"%";
+    for(var i=0;i<ROTULOS.length;i++){
+      if(f < ROTULOS[i][0]){
+        barra.style.background=ROTULOS[i][2];
+        txt.textContent = senha.value ? ROTULOS[i][1] : "";
+        txt.style.color = ROTULOS[i][2];
+        break;
+      }
+    }
+    if(window.encherFrasco) window.encherFrasco(f);
+  });
+
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    var corpo={
+      nome:document.getElementById("nome").value.trim(),
+      email:document.getElementById("email").value.trim(),
+      organizacao:document.getElementById("organizacao").value.trim(),
+      senha:senha.value,
+      motivo:document.getElementById("motivo").value.trim()
+    };
+    if(corpo.nome.length<3) return dizer("erro","Informe o nome completo.");
+    if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(corpo.email)) return dizer("erro","E-mail inválido.");
+    if(corpo.senha.length<10) return dizer("erro","A senha precisa de pelo menos 10 caracteres.");
+
+    botao.disabled=true; botao.innerHTML='<span class="carga"></span>Enviando…';
+    try{
+      var r=await fetch("api/cadastro",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)});
+      var d=await r.json().catch(function(){return {}});
+      if(r.ok && d.ok){
+        form.style.display="none";
+        if(d.primeiro){
+          dizer("ok","<strong>Cadastro criado como administrador.</strong><br>Você é a primeira conta deste servidor. <a href='/entrar.html'>Entre agora</a> para aprovar os próximos pedidos.");
+        }else{
+          dizer("ok","<strong>Pedido registrado.</strong><br>Um administrador precisa liberar o acesso. Quando isso acontecer, entre com o mesmo e-mail e senha.");
+        }
+        if(window.encherFrasco) window.encherFrasco(1);
+        return;
+      }
+      dizer("erro", d.erro || "Não foi possível concluir o cadastro.");
+    }catch(err){
+      dizer("erro","Falha de conexão com o servidor.");
+    }
+    botao.disabled=false; botao.textContent="Pedir acesso";
+  });
+})();
+</script>
+</body>
+</html>

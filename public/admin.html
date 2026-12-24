@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Membros — lab.m3d.pro</title>
+<link rel="stylesheet" href="acesso.css">
+<style>
+body{display:block;background:var(--bg)}
+header{background:rgba(246,250,248,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.hrow{max-width:980px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wrap{max-width:980px;margin:0 auto;padding:0 22px 70px}
+h1{font-size:27px;margin:30px 0 7px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 1px 2px rgba(16,40,31,.05),0 8px 24px -14px rgba(16,40,31,.18)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink3);
+  font-weight:700;padding:10px 13px;border-bottom:1px solid var(--line);background:var(--surface2)}
+td{padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13.5px}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}tbody tr:hover{background:var(--surface2)}
+.tscroll{overflow-x:auto;border-radius:14px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:3px 10px;border-radius:999px;
+  background:var(--surface2);border:1px solid var(--line);color:var(--ink2);white-space:nowrap;font-weight:550}
+.tag.ok{background:var(--brand-s);border-color:#bfe8d6;color:var(--brand-d)}
+.tag.pend{background:var(--amber-s);border-color:#f0dcae;color:var(--amber)}
+.tag.nao{background:var(--rose-s);border-color:#f5cfd1;color:var(--rose)}
+.mini{border:1px solid var(--line2);background:var(--surface);border-radius:8px;padding:5px 11px;
+  cursor:pointer;font-size:12.5px;transition:.18s;font-weight:550}
+.mini:hover{border-color:var(--brand);color:var(--brand-d)}
+.mini.perigo:hover{border-color:var(--rose);color:var(--rose)}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:18px 0}
+.kpi{padding:16px}
+.kpi .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink3);font-weight:700;margin-bottom:6px}
+.kpi .n{font-size:26px;font-weight:760;letter-spacing:-1px}
+.vazio{border:1.5px dashed var(--line2);border-radius:14px;padding:26px;text-align:center;color:var(--ink3)}
+.lin{animation:ent .4s cubic-bezier(.2,.7,.3,1) both}
+@keyframes ent{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M12 6.5c-3.6 0-5.6 2.4-5.6 5.2 0 4.1 5.6 4.7 5.6 7.9 0 1.9-1.5 3-3.2 3" fill="none" stroke="#0f9d6e" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M19 10h6.2l-2.1 4.1V22a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3v-7.9L14 10h5z" fill="none" stroke="#0ea3b5" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+    <div><b style="font-weight:750;letter-spacing:-.3px">lab.m3d.pro</b>
+      <small style="display:block;font-size:11px;color:var(--ink3)">Administração de membros</small></div>
+    <div style="flex:1"></div>
+    <a href="./" class="mini" style="text-decoration:none">Início</a>
+    <button class="mini" id="sair">Sair</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <h1>Membros</h1>
+  <p class="sub" id="euSou">Carregando…</p>
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+  <div class="kpis" id="kpis"></div>
+  <div id="lista"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var aviso=document.getElementById("aviso");
+  function dizer(t,txt){ aviso.className="aviso "+t; aviso.textContent=txt;
+    setTimeout(function(){aviso.className="aviso";},4200); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function data(ts){ return ts? new Date(ts*1000).toLocaleDateString("pt-BR") : "—"; }
+
+  async function carregar(){
+    var eu, r;
+    try{ eu = await (await fetch("api/eu")).json(); }catch(e){ eu={papel:"visitante"}; }
+    if(eu.papel!=="admin"){ location.href="entrar.html?proximo=/admin.html"; return; }
+    document.getElementById("euSou").textContent =
+      "Você entrou como " + (eu.nome||eu.email) + ", com perfil de administrador.";
+
+    try{ r = await (await fetch("api/membros")).json(); }
+    catch(e){ return dizer("erro","Não foi possível carregar a lista."); }
+    var ms = r.membros || [];
+
+    var pend = ms.filter(function(m){return m.status==="pendente";}).length;
+    var apro = ms.filter(function(m){return m.status==="aprovado";}).length;
+    var adms = ms.filter(function(m){return m.papel==="admin" && m.status==="aprovado";}).length;
+    document.getElementById("kpis").innerHTML =
+      [["Pendentes",pend],["Aprovados",apro],["Administradores",adms],["Total",ms.length]]
+      .map(function(k){ return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="n">'+k[1]+'</div></div>'; }).join("");
+
+    if(!ms.length){
+      document.getElementById("lista").innerHTML='<div class="vazio">Nenhum cadastro ainda.</div>';
+      return;
+    }
+    var linhas = ms.map(function(m,i){
+      var st = m.status==="aprovado" ? '<span class="tag ok">Aprovado</span>'
+             : m.status==="pendente" ? '<span class="tag pend">Pendente</span>'
+             : '<span class="tag nao">Recusado</span>';
+      var acoes = "";
+      if(m.status!=="aprovado") acoes += '<button class="mini" data-acao="aprovar" data-email="'+esc(m.email)+'">Aprovar</button> ';
+      if(m.status!=="recusado") acoes += '<button class="mini perigo" data-acao="recusar" data-email="'+esc(m.email)+'">Recusar</button> ';
+      acoes += '<button class="mini perigo" data-acao="remover" data-email="'+esc(m.email)+'">Remover</button>';
+      return '<tr class="lin" style="animation-delay:'+(i*35)+'ms">'+
+        '<td><strong>'+esc(m.nome)+'</strong><div style="color:var(--ink3);font-size:12px">'+esc(m.email)+'</div></td>'+
+        '<td>'+esc(m.organizacao||"—")+'</td>'+
+        '<td style="max-width:260px;font-size:12.5px;color:var(--ink2)">'+esc(m.motivo||"—")+'</td>'+
+        '<td><span class="tag">'+esc(m.papel)+'</span></td>'+
+        '<td>'+st+'</td><td>'+data(m.criado)+'</td>'+
+        '<td style="text-align:right;white-space:nowrap">'+acoes+'</td></tr>';
+    }).join("");
+
+    document.getElementById("lista").innerHTML =
+      '<div class="card tscroll"><table><thead><tr><th>Pessoa</th><th>Organização</th><th>Papel no projeto</th>'+
+      '<th>Perfil</th><th>Situação</th><th>Desde</th><th></th></tr></thead><tbody>'+linhas+'</tbody></table></div>';
+
+    document.querySelectorAll("[data-acao]").forEach(function(b){
+      b.onclick=async function(){
+        var acao=b.dataset.acao, email=b.dataset.email;
+        if(acao!=="aprovar" && !confirm(acao+" o cadastro de "+email+"?")) return;
+        b.disabled=true;
+        try{
+          var res=await fetch("api/"+acao,{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({email:email})});
+          var d=await res.json().catch(function(){return {}});
+          if(res.ok){ dizer("ok","Feito: "+acao+" "+email); carregar(); }
+          else dizer("erro", d.erro||"Não foi possível.");
+        }catch(e){ dizer("erro","Falha de conexão."); }
+        b.disabled=false;
+      };
+    });
+  }
+
+  document.getElementById("sair").onclick=async function(){
+    try{ await fetch("api/sair",{method:"POST"}); }catch(e){}
+    location.href="./";
+  };
+  carregar();
+})();
+</script>
+</body>
+</html>

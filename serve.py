@@ -1,68 +1,425 @@
 #!/usr/bin/env python3
 """
-Servidor estático do lab.m3d.pro.
+Servidor do lab.m3d.pro.
 
-Serve a pasta public/ em 0.0.0.0:PORTA. Sem dependências: só a biblioteca
-padrão do Python 3. Usa ThreadingHTTPServer para aguentar várias abas ao
-mesmo tempo.
+Serve a pasta public/ e mantém um cadastro simples de membros, com três
+níveis de acesso:
+
+  visitante  qualquer pessoa, sem conta: vê a apresentação e o mapeamento
+  membro     conta aprovada: vê também o modo de administração do projeto
+  admin      aprova ou recusa pedidos de cadastro
+
+Só biblioteca padrão do Python 3. Os dados ficam em um arquivo JSON no
+diretório de estado do serviço.
 
 Variáveis de ambiente:
-  LAB_PORT  porta de escuta (padrão 8099)
-  LAB_ROOT  pasta a servir (padrão: ./public ao lado deste arquivo)
-  LAB_HOST  interface (padrão 0.0.0.0)
+  LAB_PORT   porta de escuta                      (padrão 8099)
+  LAB_ROOT   pasta a servir                       (padrão ./public)
+  LAB_HOST   interface                            (padrão 0.0.0.0)
+  LAB_DADOS  diretório de estado                  (padrão /var/lib/lab-m3d)
+  LAB_HTTPS  1 se houver HTTPS na frente          (marca o cookie como Secure)
+
+Linha de comando:
+  python3 serve.py --criar-admin EMAIL [SENHA]   cria ou promove um admin
+  python3 serve.py --listar                      lista os cadastros
 """
 
+import base64
+import hashlib
+import hmac
+import json
 import os
+import re
+import secrets
 import sys
+import threading
+import time
 from functools import partial
+from http import HTTPStatus
+from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.environ.get("LAB_ROOT") or os.path.join(AQUI, "public")
 PORTA = int(os.environ.get("LAB_PORT", "8099"))
 HOST = os.environ.get("LAB_HOST", "0.0.0.0")
+DADOS = os.environ.get("LAB_DADOS", "/var/lib/lab-m3d")
+HTTPS = os.environ.get("LAB_HTTPS", "0") == "1"
+
+ARQ_MEMBROS = os.path.join(DADOS, "membros.json")
+ARQ_SEGREDO = os.path.join(DADOS, "segredo")
+
+COOKIE = "labsess"
+DURACAO = 12 * 3600          # sessão de 12 horas
+CORPO_MAX = 16 * 1024        # corpo de requisição máximo
+PBKDF2_ITER = 240_000
+
+# páginas que exigem conta aprovada
+PROTEGIDAS = {"/admin.html"}
+# páginas que só o admin abre
+SO_ADMIN = {"/admin.html"}
+
+_trava = threading.Lock()
+_tentativas = {}             # ip -> [carimbos de tempo de falha]
 
 
+# --------------------------------------------------------------- estado
+def _garantir_dir():
+    os.makedirs(DADOS, mode=0o700, exist_ok=True)
+
+
+def segredo():
+    """Chave de assinatura dos cookies. Criada na primeira execução."""
+    _garantir_dir()
+    if not os.path.exists(ARQ_SEGREDO):
+        tmp = ARQ_SEGREDO + ".tmp"
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+            f.write(secrets.token_hex(32))
+        os.replace(tmp, ARQ_SEGREDO)
+    with open(ARQ_SEGREDO) as f:
+        return f.read().strip().encode()
+
+
+def ler_membros():
+    _garantir_dir()
+    if not os.path.exists(ARQ_MEMBROS):
+        return {}
+    try:
+        with open(ARQ_MEMBROS, encoding="utf-8") as f:
+            return json.load(f)
+    except (ValueError, OSError):
+        return {}
+
+
+def gravar_membros(m):
+    _garantir_dir()
+    tmp = ARQ_MEMBROS + ".tmp"
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        json.dump(m, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, ARQ_MEMBROS)
+
+
+# ------------------------------------------------------------- senhas
+def cifrar(senha, sal=None):
+    sal = sal or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", senha.encode(), sal.encode(), PBKDF2_ITER)
+    return sal, dk.hex()
+
+
+def confere_senha(senha, sal, esperado):
+    _, obtido = cifrar(senha, sal)
+    return hmac.compare_digest(obtido, esperado)
+
+
+# ------------------------------------------------------------- sessão
+def assinar(email):
+    exp = str(int(time.time()) + DURACAO)
+    corpo = base64.urlsafe_b64encode(email.encode()).decode().rstrip("=") + "." + exp
+    mac = hmac.new(segredo(), corpo.encode(), hashlib.sha256).hexdigest()
+    return corpo + "." + mac
+
+
+def verificar(token):
+    try:
+        b64, exp, mac = token.split(".")
+    except (ValueError, AttributeError):
+        return None
+    corpo = b64 + "." + exp
+    esperado = hmac.new(segredo(), corpo.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(mac, esperado):
+        return None
+    if int(exp) < time.time():
+        return None
+    pad = "=" * (-len(b64) % 4)
+    try:
+        return base64.urlsafe_b64decode(b64 + pad).decode()
+    except Exception:
+        return None
+
+
+# ------------------------------------------------------------ validação
+RE_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+
+def valida_cadastro(d):
+    nome = (d.get("nome") or "").strip()
+    email = (d.get("email") or "").strip().lower()
+    senha = d.get("senha") or ""
+    if len(nome) < 3:
+        return "Informe o nome completo."
+    if not RE_EMAIL.match(email) or len(email) > 160:
+        return "E-mail inválido."
+    if len(senha) < 10:
+        return "A senha precisa de pelo menos 10 caracteres."
+    if len(senha) > 200:
+        return "Senha longa demais."
+    return None
+
+
+def limitado(ip):
+    """Três falhas em cinco minutos barram o IP por mais cinco."""
+    agora = time.time()
+    with _trava:
+        xs = [t for t in _tentativas.get(ip, []) if agora - t < 300]
+        _tentativas[ip] = xs
+        return len(xs) >= 3
+
+
+def marcar_falha(ip):
+    with _trava:
+        _tentativas.setdefault(ip, []).append(time.time())
+
+
+# ------------------------------------------------------------ handler
 class Handler(SimpleHTTPRequestHandler):
-    server_version = "labm3d/1.0"
+    server_version = "labm3d/2.0"
     sys_version = ""
 
-    # .html sem extensão também resolve: /plataforma -> /plataforma.html
+    # ---------- utilidades
+    def quem(self):
+        bruto = self.headers.get("Cookie")
+        if not bruto:
+            return None
+        try:
+            c = SimpleCookie(bruto)
+        except Exception:
+            return None
+        if COOKIE not in c:
+            return None
+        email = verificar(c[COOKIE].value)
+        if not email:
+            return None
+        m = ler_membros().get(email)
+        if not m or m.get("status") != "aprovado":
+            return None
+        return {"email": email, "nome": m.get("nome", ""),
+                "organizacao": m.get("organizacao", ""),
+                "papel": m.get("papel", "membro")}
+
+    def json_resp(self, codigo, dados, cookie=None):
+        corpo = json.dumps(dados, ensure_ascii=False).encode("utf-8")
+        self.send_response(codigo)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("Cache-Control", "no-store")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def ler_json(self):
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return None
+        if n <= 0 or n > CORPO_MAX:
+            return None
+        try:
+            return json.loads(self.rfile.read(n).decode("utf-8"))
+        except Exception:
+            return None
+
+    def cookie_sessao(self, token, apagar=False):
+        partes = [f"{COOKIE}={'' if apagar else token}", "Path=/", "HttpOnly", "SameSite=Lax"]
+        if HTTPS:
+            partes.append("Secure")
+        partes.append("Max-Age=0" if apagar else f"Max-Age={DURACAO}")
+        return "; ".join(partes)
+
+    # ---------- rotas da API
+    def do_POST(self):
+        rota = self.path.split("?")[0]
+        ip = self.client_address[0]
+
+        if rota == "/api/cadastro":
+            d = self.ler_json() or {}
+            erro = valida_cadastro(d)
+            if erro:
+                return self.json_resp(400, {"erro": erro})
+            email = d["email"].strip().lower()
+            with _trava:
+                m = ler_membros()
+                if email in m:
+                    # resposta igual para e-mail novo e repetido, para não
+                    # revelar quem já está cadastrado
+                    return self.json_resp(200, {"ok": True, "status": "pendente"})
+                sal, hsh = cifrar(d["senha"])
+                primeiro = len(m) == 0
+                m[email] = {
+                    "nome": d["nome"].strip()[:120],
+                    "organizacao": (d.get("organizacao") or "").strip()[:120],
+                    "motivo": (d.get("motivo") or "").strip()[:500],
+                    "sal": sal, "hash": hsh,
+                    "papel": "admin" if primeiro else "membro",
+                    "status": "aprovado" if primeiro else "pendente",
+                    "criado": int(time.time()),
+                }
+                gravar_membros(m)
+            if primeiro:
+                self.log_message("primeiro cadastro virou admin: %s", email)
+                return self.json_resp(200, {"ok": True, "status": "aprovado", "primeiro": True})
+            return self.json_resp(200, {"ok": True, "status": "pendente"})
+
+        if rota == "/api/entrar":
+            if limitado(ip):
+                return self.json_resp(429, {"erro": "Muitas tentativas. Espere cinco minutos."})
+            d = self.ler_json() or {}
+            email = (d.get("email") or "").strip().lower()
+            senha = d.get("senha") or ""
+            m = ler_membros().get(email)
+            if not m or not confere_senha(senha, m.get("sal", ""), m.get("hash", "")):
+                marcar_falha(ip)
+                return self.json_resp(401, {"erro": "E-mail ou senha incorretos."})
+            if m.get("status") == "pendente":
+                return self.json_resp(403, {"erro": "Cadastro ainda aguardando aprovação."})
+            if m.get("status") != "aprovado":
+                return self.json_resp(403, {"erro": "Acesso não liberado."})
+            return self.json_resp(200,
+                {"ok": True, "nome": m.get("nome"), "papel": m.get("papel", "membro")},
+                cookie=self.cookie_sessao(assinar(email)))
+
+        if rota == "/api/sair":
+            return self.json_resp(200, {"ok": True}, cookie=self.cookie_sessao("", apagar=True))
+
+        if rota in ("/api/aprovar", "/api/recusar", "/api/remover"):
+            eu = self.quem()
+            if not eu or eu["papel"] != "admin":
+                return self.json_resp(403, {"erro": "Só um admin faz isso."})
+            d = self.ler_json() or {}
+            alvo = (d.get("email") or "").strip().lower()
+            with _trava:
+                m = ler_membros()
+                if alvo not in m:
+                    return self.json_resp(404, {"erro": "Cadastro não encontrado."})
+                if alvo == eu["email"]:
+                    return self.json_resp(400, {"erro": "Você não pode alterar a própria conta aqui."})
+                if rota == "/api/aprovar":
+                    m[alvo]["status"] = "aprovado"
+                    if d.get("papel") in ("membro", "admin"):
+                        m[alvo]["papel"] = d["papel"]
+                elif rota == "/api/recusar":
+                    m[alvo]["status"] = "recusado"
+                else:
+                    del m[alvo]
+                gravar_membros(m)
+            self.log_message("%s: %s por %s", rota, alvo, eu["email"])
+            return self.json_resp(200, {"ok": True})
+
+        self.send_error(HTTPStatus.NOT_FOUND)
+
+    def do_GET(self):
+        rota = self.path.split("?")[0]
+
+        if rota == "/api/eu":
+            eu = self.quem()
+            return self.json_resp(200, eu or {"papel": "visitante"})
+
+        if rota == "/api/membros":
+            eu = self.quem()
+            if not eu or eu["papel"] != "admin":
+                return self.json_resp(403, {"erro": "Só um admin vê a lista."})
+            m = ler_membros()
+            lista = [{"email": e, "nome": v.get("nome"), "organizacao": v.get("organizacao"),
+                      "motivo": v.get("motivo"), "papel": v.get("papel"),
+                      "status": v.get("status"), "criado": v.get("criado")}
+                     for e, v in sorted(m.items(), key=lambda kv: kv[1].get("criado", 0), reverse=True)]
+            return self.json_resp(200, {"membros": lista})
+
+        if rota in PROTEGIDAS:
+            eu = self.quem()
+            if not eu or (rota in SO_ADMIN and eu["papel"] != "admin"):
+                self.send_response(HTTPStatus.FOUND)
+                self.send_header("Location", "/entrar.html?proximo=" + rota)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+
+        return super().do_GET()
+
+    # ---------- estáticos
     def translate_path(self, path):
         caminho = super().translate_path(path)
         if not os.path.exists(caminho) and not caminho.endswith((os.sep, ".html")):
-            candidato = caminho + ".html"
-            if os.path.isfile(candidato):
-                return candidato
+            cand = caminho + ".html"
+            if os.path.isfile(cand):
+                return cand
         return caminho
 
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
-        # o HTML muda a cada deploy; não deixar cache longo
-        if self.path.endswith((".html", "/")) or "." not in self.path.rsplit("/", 1)[-1]:
+        if self.path.startswith("/api/"):
+            pass
+        elif self.path.endswith((".html", "/")) or "." not in self.path.rsplit("/", 1)[-1]:
             self.send_header("Cache-Control", "no-cache, must-revalidate")
         else:
             self.send_header("Cache-Control", "public, max-age=3600")
         super().end_headers()
 
-    # listagem de diretório desligada
     def list_directory(self, path):
-        self.send_error(404, "Not found")
+        self.send_error(HTTPStatus.NOT_FOUND)
         return None
 
     def log_message(self, formato, *args):
         sys.stderr.write("%s %s\n" % (self.address_string(), formato % args))
 
 
+# ------------------------------------------------------------ comandos
+def cmd_criar_admin(argv):
+    if not argv:
+        sys.exit("uso: serve.py --criar-admin EMAIL [SENHA]")
+    email = argv[0].strip().lower()
+    if not RE_EMAIL.match(email):
+        sys.exit("e-mail inválido")
+    senha = argv[1] if len(argv) > 1 else secrets.token_urlsafe(12)
+    with _trava:
+        m = ler_membros()
+        sal, hsh = cifrar(senha)
+        atual = m.get(email, {})
+        atual.update({"nome": atual.get("nome") or email.split("@")[0],
+                      "organizacao": atual.get("organizacao", ""),
+                      "sal": sal, "hash": hsh, "papel": "admin", "status": "aprovado",
+                      "criado": atual.get("criado", int(time.time()))})
+        m[email] = atual
+        gravar_membros(m)
+    print("admin pronto: %s" % email)
+    if len(argv) < 2:
+        print("senha gerada: %s" % senha)
+        print("anote agora: ela não é mostrada de novo.")
+
+
+def cmd_listar():
+    m = ler_membros()
+    if not m:
+        print("nenhum cadastro")
+        return
+    print("%-34s %-22s %-9s %s" % ("e-mail", "nome", "papel", "situação"))
+    for e, v in sorted(m.items(), key=lambda kv: kv[1].get("criado", 0)):
+        print("%-34s %-22s %-9s %s" % (e[:34], (v.get("nome") or "")[:22],
+                                       v.get("papel", ""), v.get("status", "")))
+
+
 def main():
+    if len(sys.argv) > 1:
+        if sys.argv[1] == "--criar-admin":
+            return cmd_criar_admin(sys.argv[2:])
+        if sys.argv[1] == "--listar":
+            return cmd_listar()
+        sys.exit("opção desconhecida: %s" % sys.argv[1])
+
     if not os.path.isdir(RAIZ):
         sys.exit("pasta a servir não existe: %s" % RAIZ)
-    handler = partial(Handler, directory=RAIZ)
-    httpd = ThreadingHTTPServer((HOST, PORTA), handler)
+    _garantir_dir()
+    segredo()  # cria a chave antes de aceitar conexões
+
+    httpd = ThreadingHTTPServer((HOST, PORTA), partial(Handler, directory=RAIZ))
     httpd.daemon_threads = True
-    print("lab.m3d.pro servindo %s em http://%s:%d" % (RAIZ, HOST, PORTA), flush=True)
+    n = len(ler_membros())
+    print("lab.m3d.pro servindo %s em http://%s:%d (%d cadastro(s))"
+          % (RAIZ, HOST, PORTA, n), flush=True)
+    if n == 0:
+        print("nenhum cadastro ainda: o primeiro a se cadastrar vira admin", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
