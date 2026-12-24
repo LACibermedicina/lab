@@ -49,7 +49,8 @@ if [[ ! -d "$ALVO/.git" ]]; then
   mv "$TMP/lab" "$ALVO"
   echo "    versão anterior guardada em $ALVO.antigo"
 else
-  passo "Buscando $REF em $REPO"
+  V_ANTES="$(cat "$ALVO/VERSION" 2>/dev/null || echo '?')"
+  passo "Buscando $REF em $REPO (instalada: $V_ANTES)"
   git -C "$ALVO" remote set-url origin "$REPO"
   if ! git -C "$ALVO" ls-remote --exit-code --heads --tags origin "$REF" >/dev/null 2>&1; then
     erro "o repositório não tem a branch ou tag '$REF'."
@@ -62,7 +63,13 @@ else
   git -C "$ALVO" reset --hard FETCH_HEAD
   git -C "$ALVO" clean -fd
   DEPOIS="$(git -C "$ALVO" rev-parse --short HEAD)"
-  echo "    $ANTES -> $DEPOIS"
+  V_DEPOIS="$(cat "$ALVO/VERSION" 2>/dev/null || echo '?')"
+  echo "    commit $ANTES -> $DEPOIS"
+  if [[ "$V_ANTES" != "$V_DEPOIS" ]]; then
+    echo "    versão $V_ANTES -> $V_DEPOIS"
+  else
+    echo "    versão $V_DEPOIS (sem mudança de versão)"
+  fi
 fi
 
 chown -R root:root "$ALVO"; chmod -R a+rX "$ALVO"

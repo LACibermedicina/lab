@@ -166,6 +166,9 @@ else
   git clone --depth 1 --branch "$REF" "$REPO" "$ALVO"
 fi
 
+VERSAO_INSTALADA="$(cat "$ALVO/VERSION" 2>/dev/null || echo '?')"
+echo "    versão $VERSAO_INSTALADA"
+
 for obrigatorio in "$ALVO/serve.py" "$ALVO/public/index.html" "$ALVO/public/inicio.html" "$ALVO/deploy/atualizar.sh"; do
   [[ -e "$obrigatorio" ]] || { echo "conteudo incompleto: falta $obrigatorio" >&2; exit 1; }
 done
@@ -376,7 +379,7 @@ IP1="$(echo $IPS_LOCAIS | awk '{print $1}' || true)"
 cat <<FIM
 
 ================================================================
- lab.m3d.pro no ar
+ lab.m3d.pro ${VERSAO_INSTALADA} no ar
 FIM
 if [[ $USAR_NGINX -eq 1 && $TEM_TLS -eq 1 ]]; then
   echo "   https://${DOMINIO}/inicio.html"

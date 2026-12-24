@@ -46,6 +46,7 @@ HOST = os.environ.get("LAB_HOST", "0.0.0.0")
 DADOS = os.environ.get("LAB_DADOS", "/var/lib/lab-m3d")
 HTTPS = os.environ.get("LAB_HTTPS", "0") == "1"
 
+ARQ_VERSAO = os.path.join(AQUI, "VERSION")
 ARQ_MEMBROS = os.path.join(DADOS, "membros.json")
 ARQ_SEGREDO = os.path.join(DADOS, "segredo")
 
@@ -61,6 +62,30 @@ PROTEGIDAS = {"/admin.html"}
 SO_ADMIN = {"/admin.html"}
 # páginas de acesso normal: escondidas enquanto não existe nenhuma conta
 SO_COM_CONTA = {"/entrar.html", "/cadastro.html"}
+
+def _ler_versao():
+    """Versão do arquivo VERSION, com o commit curto quando é um clone git."""
+    try:
+        with open(ARQ_VERSAO, encoding="utf-8") as f:
+            v = f.read().strip()
+    except OSError:
+        v = "0.0.0"
+    commit = ""
+    try:
+        with open(os.path.join(AQUI, ".git", "HEAD"), encoding="utf-8") as f:
+            cabeca = f.read().strip()
+        if cabeca.startswith("ref: "):
+            with open(os.path.join(AQUI, ".git", cabeca[5:]), encoding="utf-8") as f:
+                commit = f.read().strip()[:7]
+        else:
+            commit = cabeca[:7]
+    except OSError:
+        pass
+    return v, commit
+
+
+VERSAO, COMMIT = _ler_versao()
+VERSAO_LONGA = VERSAO + ("+" + COMMIT if COMMIT else "")
 
 _trava = threading.Lock()
 _tentativas = {}             # ip -> [carimbos de tempo de falha]
@@ -180,7 +205,7 @@ def marcar_falha(ip):
 
 # ------------------------------------------------------------ handler
 class Handler(SimpleHTTPRequestHandler):
-    server_version = "labm3d/2.1"
+    server_version = "labm3d/" + VERSAO
     sys_version = ""
 
     # ---------- utilidades
@@ -368,7 +393,9 @@ class Handler(SimpleHTTPRequestHandler):
         if rota == "/api/estado":
             return self.json_resp(200, {"instalacao": em_instalacao(),
                                         "contas": len(ler_membros()),
-                                        "versao": self.server_version})
+                                        "versao": VERSAO,
+                                        "commit": COMMIT,
+                                        "versao_longa": VERSAO_LONGA})
 
         if rota == "/api/eu":
             eu = self.quem()
@@ -501,7 +528,7 @@ def cmd_diagnostico():
         return bom
 
     print("\ndiagnóstico do lab.m3d.pro\n")
-    print("versão do servidor:  %s" % "2.1 (com contas e primeiro acesso)")
+    print("versão do servidor:  %s" % VERSAO_LONGA)
     ok &= linha("pasta servida", RAIZ, os.path.isdir(RAIZ))
     ok &= linha("diretório de estado", DADOS, os.path.isdir(DADOS) or True)
 
@@ -549,6 +576,7 @@ lab.m3d.pro — servidor e cadastro de membros
                                         sem argumentos, pergunta no terminal
   python3 serve.py --listar             lista as contas
   python3 serve.py --diagnostico        confere a instalação
+  python3 serve.py --versao             mostra a versão
   python3 serve.py --ajuda              mostra isto
 
 Variáveis: LAB_PORT, LAB_ROOT, LAB_HOST, LAB_DADOS, LAB_HTTPS
@@ -567,6 +595,9 @@ def main():
         if op in ("--ajuda", "--help", "-h"):
             print(AJUDA)
             return
+        if op in ("--versao", "--version", "-v"):
+            print(VERSAO_LONGA)
+            return
         print("opção desconhecida: %s" % op, file=sys.stderr)
         print(AJUDA, file=sys.stderr)
         sys.exit(2)
@@ -579,8 +610,8 @@ def main():
     httpd = ThreadingHTTPServer((HOST, PORTA), partial(Handler, directory=RAIZ))
     httpd.daemon_threads = True
     n = len(ler_membros())
-    print("lab.m3d.pro servindo %s em http://%s:%d (%d cadastro(s))"
-          % (RAIZ, HOST, PORTA, n), flush=True)
+    print("lab.m3d.pro %s servindo %s em http://%s:%d (%d cadastro(s))"
+          % (VERSAO_LONGA, RAIZ, HOST, PORTA, n), flush=True)
     if n == 0:
         print("MODO DE INSTALACAO: nenhuma conta ainda.", flush=True)
         print("Abra /inicio.html e entre sem senha para criar a conta de administrador.", flush=True)
@@ -594,4 +625,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except BrokenPipeError:
+        # alguém canalizou a saída para head, less e saiu antes do fim
+        try:
+            os.close(sys.stdout.fileno())
+        except OSError:
+            pass
+        sys.exit(0)

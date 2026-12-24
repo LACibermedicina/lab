@@ -4,7 +4,7 @@ Laboratório de soro antiofídico e doenças tropicais em rede. Duas ferramentas
 web, sem backend e sem banco de dados: tudo o que o usuário digita fica no
 navegador dele, em armazenamento local.
 
-Produção: **https://lab.m3d.pro**
+Produção: **https://lab.m3d.pro** · versão em [`VERSION`](VERSION) · histórico em [`CHANGELOG.md`](CHANGELOG.md)
 
 ## Instalar no servidor
 
@@ -217,6 +217,32 @@ Com a diretiva `command=`, a chave só consegue disparar a atualização — nad
 mais. E crie o environment `producao` em *Settings > Environments* se quiser
 exigir aprovação manual antes de cada publicação.
 
+## Versão
+
+A versão vive em `VERSION`, na raiz, e é lida pelo servidor em tempo de
+execução — não há número repetido em outro lugar. Ela aparece no cabeçalho
+`Server`, em `GET /api/estado`, no `--diagnostico`, no rodapé da página
+inicial e na dica da faixa de sessão, sempre com o commit curto do clone
+junto.
+
+```bash
+sudo python3 /opt/lab-m3d/serve.py --versao      # 2.2.0+2e87728
+curl -s https://lab.m3d.pro/api/estado           # versão, commit e nº de contas
+```
+
+Para publicar uma versão nova: suba o número em `VERSION`, descreva em
+`CHANGELOG.md`, faça o commit e marque a tag.
+
+```bash
+git tag -a v2.3.0 -m "resumo da versão" && git push origin v2.3.0
+```
+
+Para instalar uma versão específica no servidor:
+
+```bash
+sudo bash /opt/lab-m3d/deploy/atualizar.sh v2.2.0
+```
+
 ## Operar
 
 ```bash
@@ -230,7 +256,7 @@ sudo bash /opt/lab-m3d/deploy/desinstalar.sh
 
 ```
 public/
-  index.html        página inicial, com estado da sessão
+  index.html        página inicial, com estado da sessão e versão
   inicio.html       primeiro acesso sem senha, só enquanto não há conta
   entrar.html       login ilustrado e animado
   cadastro.html     pedido de acesso como membro
@@ -241,6 +267,8 @@ public/
   cena.js           ilustração animada do login
   sessao.js         faixa de sessão dentro das ferramentas
 serve.py            servidor e cadastro de membros, só biblioteca padrão do Python 3
+VERSION             número da versão, fonte única
+CHANGELOG.md        histórico de versões
 deploy/
   bootstrap.sh      instalação em um comando, direto do GitHub
   instalar.sh       instalação autoconfigurável

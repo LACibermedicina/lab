@@ -1,0 +1,87 @@
+# Histórico de versões
+
+Versionamento semântico: `MAIOR.MENOR.CORREÇÃO`. A versão vive no arquivo
+`VERSION`, na raiz, e é lida pelo servidor em tempo de execução — confira com
+`python3 serve.py --versao` ou em `GET /api/estado`.
+
+A numeração começa em 2.x porque as primeiras publicações já circularam
+identificadas como `labm3d/2.0` e `labm3d/2.1` no cabeçalho do servidor.
+Renumerar para 1.0 depois disso confundiria quem já viu aqueles números.
+
+## 2.2.0 — 24 de dezembro de 2026
+
+Versionamento próprio e correções que destravaram a instalação no servidor.
+
+**Novo**
+- Arquivo `VERSION` como fonte única, lido pelo servidor junto com o commit
+  curto do clone. Aparece em `/api/estado`, no `--diagnostico`, no cabeçalho
+  HTTP e no rodapé da página inicial.
+- `serve.py --versao`.
+- `--com-ip` no instalador: põe o IP do servidor no `server_name`, para abrir
+  o site enquanto o DNS do subdomínio não aponta.
+- `--sem-senha` remove a autenticação básica do nginx.
+- `--criar-admin` sem argumentos pergunta e-mail e senha no terminal, com a
+  senha oculta, e aceita apelidos como `--criar-ad`.
+
+**Corrigido**
+- O instalador parava em silêncio antes de configurar o nginx. Eram três
+  armadilhas de `set -e` com `pipefail`: `teste && comando` no fim de um
+  bloco, substituições com `grep` ou `getent` sem resultado, e uma contagem
+  de sites feita com pipe.
+- `atualizar.sh` tratava qualquer argumento como nome de branch. Duas linhas
+  coladas emendadas viravam `git fetch origin sudo`. Agora valida, ignora o
+  que não é nome de branch e confere a referência no remoto.
+- `instalar.sh --local` com origem igual ao destino apagava `public/` antes
+  de copiá-la de volta.
+- A reinstalação pulava para a porta seguinte porque o próprio serviço no ar
+  ocupava a atual. Agora reaproveita a porta do unit.
+- O certbot não é repetido quando o certificado já existe.
+- Uma opção desconhecida no `serve.py` subia o servidor por engano; agora
+  imprime a ajuda e sai.
+- `--senha` verifica o formato e falha com mensagem clara se o `htpasswd` não
+  funcionar.
+- `atualizar.sh` passou a reaplicar a configuração inteira, não só trocar
+  arquivos: um serviço instalado por versão anterior não tem o diretório de
+  estado que o cadastro precisa.
+
+## 2.1.0 — 24 de dezembro de 2026
+
+Primeiro acesso sem senha.
+
+- Servidor sem nenhuma conta entra em modo de instalação: `/inicio.html` abre
+  uma sessão provisória de administrador com um clique e a etapa seguinte cria
+  a conta definitiva. Criada a conta, o modo fecha e a sessão provisória deixa
+  de valer na mesma hora.
+- `/entrar.html`, `/cadastro.html` e `/admin.html` redirecionam para
+  `/inicio.html` enquanto não há conta.
+- `serve.py --diagnostico`.
+- As telas de acesso detectam um servidor rodando versão sem o módulo de
+  contas e dizem o que rodar.
+
+## 2.0.0 — 24 de dezembro de 2026
+
+Contas, com visitante, membro e administrador.
+
+- Cadastro com aprovação: quem pede acesso entra como pendente.
+- Senhas em PBKDF2-HMAC-SHA256, sal próprio, 240 mil iterações.
+- Sessão em cookie assinado com HMAC, `HttpOnly`, `SameSite=Lax`, 12 horas,
+  `Secure` quando há HTTPS. Três falhas em cinco minutos barram o IP.
+- `/admin.html` para aprovar, recusar, remover e promover.
+- Telas de acesso ilustradas e animadas: território com a rede pulsando, voo
+  cruzando o mapa, serpente que se desenha e frasco que enche conforme a
+  força da senha.
+- Estado em `/var/lib/lab-m3d`, modo 0700, via `StateDirectory` do systemd.
+- Caminhos de recurso passaram a ser relativos.
+
+## 1.0.0 — 24 de dezembro de 2026
+
+Publicação inicial, site estático.
+
+- Plataforma de Projeto: engajamento por nível, pontos críticos, participantes
+  e vagas, custos, previsões, indicadores, sprints, licitações e captação, com
+  exportação do livro em PDF.
+- Mapeamento territorial em três escalas, com epidemiologia, rede proposta,
+  cálculo de módulos de apoio, cadastro territorial, treinamento integrado e
+  internacionalização.
+- Servidor estático sem dependências e instalação autoconfigurável com nginx,
+  verificação de DNS e TLS.

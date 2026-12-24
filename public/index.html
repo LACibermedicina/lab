@@ -114,7 +114,7 @@ li{margin-bottom:4px;font-size:13.5px;color:var(--ink2)}
     </ul>
   </div>
 
-  <div class="foot">lab.m3d.pro · Laboratório de soro antiofídico e doenças tropicais em rede</div>
+  <div class="foot">lab.m3d.pro · Laboratório de soro antiofídico e doenças tropicais em rede <span id="versao" class="muted"></span></div>
 </div>
 <script>
 (function(){
@@ -122,6 +122,11 @@ li{margin-bottom:4px;font-size:13.5px;color:var(--ink2)}
   var alvo=document.getElementById("acesso");
   function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  fetch("api/estado").then(function(r){return r.ok?r.json():null;}).catch(function(){return null;})
+   .then(function(e){
+     var v=document.getElementById("versao");
+     if(v && e && e.versao) v.textContent="· v"+e.versao+(e.commit?" ("+e.commit+")":"");
+   });
   fetch("api/eu").then(function(r){return r.ok?r.json():{papel:"visitante"};})
    .catch(function(){return {papel:"visitante"};})
    .then(function(eu){

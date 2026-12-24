@@ -86,6 +86,12 @@
       if (r.ok) eu = await r.json();
     } catch (e) { /* servindo sem backend: trata como visitante */ }
     chip(eu);
+    try {
+      var est = await (await fetch("api/estado")).json();
+      var c = document.getElementById("sessao-chip");
+      if (c && est && est.versao) c.title = "lab.m3d.pro v" + est.versao +
+        (est.commit ? " (" + est.commit + ")" : "");
+    } catch (e) { /* sem backend */ }
     if (!eu || eu.papel === "visitante") limitarVisitante();
   });
 })();
