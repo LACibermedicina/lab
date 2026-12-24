@@ -8,6 +8,34 @@ A numeração começa em 2.x porque as primeiras publicações já circularam
 identificadas como `labm3d/2.0` e `labm3d/2.1` no cabeçalho do servidor.
 Renumerar para 1.0 depois disso confundiria quem já viu aqueles números.
 
+## 2.3.0 — 24 de dezembro de 2026
+
+Formação técnica, aspectos sociais e linha do tempo.
+
+**Novo**
+- **Formação técnica**: modelo pedagógico em cinco princípios e sete trilhas
+  para a equipe local nos pontos de referência (herpetocultura e extração,
+  manejo equino, atendimento ao acidentado, notificação e vigilância, operação
+  aérea e cadeia de frio, teleconsultoria, primeiros cuidados no território).
+  Cada trilha traz pré-requisitos, progressão em quatro degraus, carga de
+  referência, critério de aprovação, quem certifica, recertificação e o risco
+  próprio da trilha.
+- **Aspectos sociais e custos associados**, estágio a estágio: os custos que
+  não aparecem em planilha de equipamento, quem os paga, o risco social de
+  cada fase, a mitigação pactuada e o indicador que a acompanha.
+- **Linha do tempo interativa**: os quatro estágios em doze meses. Clicar em um
+  estágio mostra as sprints, as trilhas que começam, os custos sociais que
+  aparecem e o que precisa estar coberto antes de avançar. Lê o mesmo estado
+  das sprints marcadas no Roadmap.
+- **Painel de entrada** reconstruído como dashboard iconizado e animado, com
+  acesso direto a cada seção e ao livro completo.
+- Roteamento por âncora na plataforma: `plataforma.html#formacao` abre a seção
+  direto, o que torna o painel navegável.
+
+**Alterado**
+- O livro passou de 12 para 15 capítulos, com os três novos entre o roadmap e
+  as vias de licitação. Continua aberto, sem senha e sem cadastro.
+
 ## 2.2.1 — 24 de dezembro de 2026
 
 Destrava o primeiro acesso em servidor configurado por versão antiga.

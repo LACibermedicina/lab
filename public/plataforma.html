@@ -61,6 +61,52 @@ h3{font-size:14.5px;margin:0 0 5px;font-weight:680;letter-spacing:-.1px}
 .between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 
 /* ===== reveal animation ===== */
+/* ---- formação, sociais e linha do tempo ---- */
+.tchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.tchip{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 9px;border:1px solid var(--line2);background:var(--surface);
+  border-radius:999px;cursor:pointer;font:600 13px/1.2 inherit;color:var(--ink2);transition:.2s}
+.tchip:hover{border-color:var(--c);color:var(--ink);transform:translateY(-1px)}
+.tchip[aria-pressed="true"]{border-color:var(--c);background:var(--surface);color:var(--ink);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 22%,transparent)}
+.tchipid{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font-size:12px;font-weight:700}
+.trbadge{display:grid;place-items:center;min-width:46px;height:46px;border-radius:12px;font:700 20px/1 inherit;flex-shrink:0}
+.trbadge.sm{min-width:30px;height:30px;font-size:13px;border-radius:9px}
+.degraus{margin:0;padding-left:0;list-style:none;counter-reset:dg}
+.degraus li{counter-increment:dg;position:relative;padding:0 0 14px 34px;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+.degraus li:before{content:counter(dg);position:absolute;left:0;top:0;width:23px;height:23px;border-radius:50%;
+  background:var(--brand-s);color:var(--brand-d);display:grid;place-items:center;font-size:11.5px;font-weight:700}
+.degraus li:not(:last-child):after{content:"";position:absolute;left:11px;top:25px;bottom:3px;width:1px;background:var(--line2)}
+.custlist{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.custrow{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);gap:14px;background:var(--surface);padding:12px 14px}
+.custc{font-weight:650;font-size:13.5px;color:var(--ink)}
+.custn{color:var(--ink2);margin:0}
+@media(max-width:720px){.custrow{grid-template-columns:1fr;gap:4px}}
+.tl{padding:6px 0 0}
+.tlfaixas{position:relative;height:16px;margin:0 0 4px}
+.faixa{position:absolute;top:0;height:16px;border-radius:8px;border:1px solid var(--line)}
+.tleixo{position:absolute;left:0;right:0;top:7px;height:2px;background:var(--line2);border-radius:2px}
+.tlmarcos{position:relative;height:132px}
+.marco{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;
+  width:150px;background:none;border:0;cursor:pointer;padding:0;font:inherit;color:var(--ink3);transition:.22s}
+.marcoico{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--surface);
+  border:2px solid var(--line2);color:var(--ink3);transition:.22s}
+.marco:hover{color:var(--ink2)}
+.marco:hover .marcoico{border-color:var(--c);color:var(--c);transform:translateY(-2px)}
+.marco[aria-pressed="true"]{color:var(--ink)}
+.marco[aria-pressed="true"] .marcoico{background:var(--cs);border-color:var(--c);color:var(--c);transform:scale(1.1)}
+.marcolbl{font-size:11.5px;line-height:1.4;text-align:center}
+.marcolbl b{font-size:12.5px;color:inherit}
+.tlmeses{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);border-top:1px solid var(--line);padding-top:7px}
+.tlsp{display:flex;flex-direction:column;gap:9px}
+.tlsprow{display:flex;gap:11px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.tlsprow.ok{background:var(--brand-s);border-color:var(--brand-s)}
+.tltrilha{display:flex;gap:11px;align-items:flex-start;text-align:left;padding:10px 12px;border:1px solid var(--line);
+  border-radius:10px;background:var(--surface);cursor:pointer;font:inherit;color:inherit;width:100%;transition:.2s}
+.tltrilha:hover{border-color:var(--brand);transform:translateX(2px)}
+@media(max-width:860px){.tlmarcos{height:auto;display:flex;flex-direction:column;gap:10px}
+  .marco{position:static;transform:none;width:100%;flex-direction:row;gap:12px;text-align:left}
+  .marcolbl{text-align:left}}
+@media (prefers-reduced-motion:reduce){.tchip,.marco,.marcoico,.tltrilha{transition:none}
+  .tchip:hover,.marco:hover .marcoico,.tltrilha:hover{transform:none}}
 .rv{opacity:0;transform:translateY(16px);transition:opacity .55s cubic-bezier(.2,.7,.3,1),transform .55s cubic-bezier(.2,.7,.3,1)}
 .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
@@ -538,14 +584,26 @@ function revelar(){
 /* ============================================================
    NAVEGAÇÃO
    ============================================================ */
-const ABAS_ENG = [["apres","Apresentação"],["niveis","Partes e níveis"],["criticos","Pontos críticos"],["roadmap","Roadmap e sprints"],["livro","Livro PDF"]];
-const ABAS_ADM = [["painel","Painel do gestor"],["niveis","Painéis por nível"],["criticos","Pontos críticos"],["pessoas","Participantes e vagas"],["custos","Custos"],["previsao","Previsões e KPIs"],["roadmap","Roadmap e sprints"],["recursos","Licitações e captação"],["livro","Livro PDF"]];
-let modo = "eng", aba = "apres", nivelSel = 1;
+const ABAS_ENG = [["apres","Apresentação"],["niveis","Partes e níveis"],["criticos","Pontos críticos"],["linha","Linha do tempo"],["formacao","Formação técnica"],["social","Aspectos sociais"],["roadmap","Roadmap e sprints"],["livro","Livro completo"]];
+const ABAS_ADM = [["painel","Painel do gestor"],["niveis","Painéis por nível"],["criticos","Pontos críticos"],["linha","Linha do tempo"],["pessoas","Participantes e vagas"],["formacao","Formação técnica"],["social","Aspectos sociais"],["custos","Custos"],["previsao","Previsões e KPIs"],["roadmap","Roadmap e sprints"],["recursos","Licitações e captação"],["livro","Livro completo"]];
+let modo = "eng", aba = "apres", nivelSel = 1, trilhaSel = "D", estSel = 0;
+
+/* âncora: plataforma.html#formacao abre a seção direto, para o painel de entrada */
+const ABAS_VALIDAS = ["apres","niveis","criticos","linha","formacao","social","roadmap","livro",
+                      "painel","pessoas","custos","previsao","recursos"];
+function lerHash(){
+  const h = (location.hash||"").replace(/^#/,"");
+  if(!ABAS_VALIDAS.includes(h)) return;
+  if(!ABAS_ENG.some(a=>a[0]===h) && ABAS_ADM.some(a=>a[0]===h)) modo = "adm";
+  aba = h;
+}
+lerHash();
+window.addEventListener("hashchange", ()=>{ lerHash(); render(); });
 
 function abas(){ return modo==="eng" ? ABAS_ENG : ABAS_ADM; }
 function pintaNav(){
   $("#nav").innerHTML = abas().map(([k,r])=>`<button data-tab="${k}" aria-current="${k===aba}">${r}</button>`).join("");
-  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{ aba=b.dataset.tab; render(); });
+  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{ aba=b.dataset.tab; history.replaceState(null,"","#"+aba); render(); });
   document.querySelectorAll(".modes button").forEach(b=>{
     b.setAttribute("aria-pressed", String(b.dataset.mode===modo));
     b.onclick = () => { modo = b.dataset.mode; aba = abas()[0][0]; render(); };
@@ -1034,6 +1092,9 @@ function montarLivro(){
     <li>Base factual e fontes</li><li>Níveis de interação</li><li>Pontos críticos e instrumentos administrativos</li>
     <li>Funções, requisitos e vagas</li><li>Colaboradores registrados</li><li>Orçamento por elemento</li>
     <li>Modelo preditivo</li><li>Indicadores de entrega</li><li>Roadmap e sprints</li>
+    <li>Linha do tempo: o que acontece em cada estágio</li>
+    <li>Formação técnica: modelo pedagógico e as sete trilhas</li>
+    <li>Aspectos sociais e custos associados por estágio</li>
     <li>Vias de licitação</li><li>Captação de recursos</li><li>Próximos passos</li></ol>
     <p class="cap">Este documento é gerado a partir do estado atual da plataforma. Campos sem preenchimento aparecem como traço.</p>`);
 
@@ -1103,20 +1164,60 @@ function montarLivro(){
     tbl(["Sprint","Objetivo","Escopo","Situação"],
       SPRINTS.map(x=>`<tr><td>S${x.s}</td><td>${esc(x.t)}</td><td>${esc(x.d)}</td><td>${D.sprints[x.s]?"Concluída":"Pendente"}</td></tr>`).join("")));
 
-  s.push(`<h2 class="pb">10. Vias de licitação</h2>
+  s.push(`<h2 class="pb">10. Linha do tempo: o que acontece em cada estágio</h2>
+    <p>Doze meses divididos em 24 sprints de duas semanas e quatro estágios. Para cada estágio: o que se executa, que formação começa, que custo social aparece e o que precisa estar coberto antes de avançar.</p>` +
+    ESTAGIOS.map((e,i)=>{
+      const soc = SOCIAIS.find(x=>x.est===i) || SOCIAIS[0];
+      const trl = TRILHAS.filter(t=>t.est===i);
+      const sps = SPRINTS.filter(x=>x.s>=e.de && x.s<=e.ate);
+      return `<h3>${esc(e.e)} — ${esc(e.nome)} (sprints ${e.de} a ${e.ate})</h3>
+      <p><strong>O que se faz.</strong></p>
+      <ul>${sps.map(x=>`<li><strong>S${x.s}. ${esc(x.t)}</strong> — ${esc(x.d)}</li>`).join("")}</ul>
+      <p><strong>Formação que começa neste estágio.</strong> ${trl.length? trl.map(t=>`Trilha ${t.id} — ${esc(t.nome)} (${t.carga.total}h de referência)`).join("; ")+"." : "Nenhuma trilha nova; as em curso seguem em prática supervisionada."}</p>
+      <p><strong>Custos sociais que aparecem.</strong></p>
+      <ul>${soc.custos.map(c=>`<li><strong>${esc(c.c)}</strong> — ${esc(c.n)}</li>`).join("")}</ul>
+      <p><strong>Risco.</strong> ${esc(soc.risco)}<br><strong>Mitigação pactuada.</strong> ${esc(soc.mitiga)}<br><strong>Indicador social.</strong> ${esc(soc.ind)}</p>`;
+    }).join(""));
+
+  s.push(`<h2 class="pb">11. Formação técnica: modelo pedagógico e as sete trilhas</h2>
+    <p>O desenho pedagógico decide se o piloto deixa um serviço funcionando ou apenas um prédio equipado. A carga horária indicada é parâmetro de dimensionamento do projeto, não norma de conselho profissional: a aprovação é por competência demonstrada.</p>
+    <h3>Princípios que regem todas as trilhas</h3>
+    ${PEDAG.map(x=>`<p><strong>${esc(x.t)}.</strong> ${esc(x.d)}</p>`).join("")}` +
+    TRILHAS.map(t=>`<h3>Trilha ${t.id} — ${esc(t.nome)}</h3>
+      <p><em>${esc(t.quem)} · começa no estágio ${t.est} · ${t.carga.total} horas de referência (${t.carga.teoria}h teoria, ${t.carga.sim}h simulação, ${t.carga.sup}h supervisionada)</em></p>
+      <p><strong>Por que esta trilha existe.</strong> ${esc(t.porque)}</p>
+      <p><strong>Pré-requisitos de entrada.</strong></p><ul>${t.entrada.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+      <p><strong>Progressão pedagógica.</strong></p><ol>${t.metodo.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+      <p><strong>Como se aprova.</strong> ${esc(t.avaliacao)}<br>
+      <strong>Quem certifica.</strong> ${esc(t.cert)}<br>
+      <strong>Recertificação.</strong> ${esc(t.recert)}</p>
+      <p><strong>O risco desta trilha.</strong> ${esc(t.risco)}</p>`).join("") +
+    `<p class="cap">Soma de referência das sete trilhas: ${TRILHAS.reduce((a,t)=>a+t.carga.total,0)} horas por ciclo completo de formação de uma equipe.</p>`);
+
+  s.push(`<h2 class="pb">12. Aspectos sociais e custos associados por estágio</h2>
+    <p>Nenhum dos custos deste capítulo aparece numa planilha de equipamento, e quase todos são pagos em tempo de pessoas que já têm jornada cheia. Ignorá-los não os elimina: transfere-os para o município, para a equipe ou para a comunidade, onde reaparecem como atraso, evasão da formação ou perda de confiança.</p>
+    <p><strong>O território, para dimensionar o custo social.</strong> Uirapuru tem 2.798 habitantes em 1.153,5 km², densidade de 2,42 habitantes por km², com 1.847 pessoas na sede urbana e 402 empregos formais registrados em 2023. Aproximadamente um terço da população vive fora da sede; o custo de alcance cresce com a dispersão e não com o número de pessoas; e uma dezena de vagas formais criadas pelo projeto representa movimento perceptível no mercado de trabalho local.</p>` +
+    SOCIAIS.map(x=>`<h3>Estágio ${x.est} — ${esc(x.nome)}</h3>
+      <p>${esc(x.oque)}</p>
+      <p><strong>Quem é afetado.</strong> ${esc(x.quem)}</p>
+      ${tbl(["Custo social","Por que ele existe e quem paga"], x.custos.map(c=>`<tr><td><strong>${esc(c.c)}</strong></td><td>${esc(c.n)}</td></tr>`).join(""))}
+      <p><strong>Risco social.</strong> ${esc(x.risco)}<br><strong>Mitigação pactuada.</strong> ${esc(x.mitiga)}<br><strong>Indicador social.</strong> ${esc(x.ind)}</p>`).join("") +
+    `<p class="cap">População, área, densidade e situação do domicílio: IBGE, Censo 2022. Empregos formais: IBGE, Cadastro Central de Empresas, 2023. Consulta livre, prévia e informada a povos indígenas: Convenção 169 da OIT, Decreto nº 10.088/2019.</p>`);
+
+  s.push(`<h2 class="pb">13. Vias de licitação</h2>
     <h3>Brasil — Lei nº 14.133/2021</h3>` +
     tbl(["Via","Objeto aplicável","Observação"], LICIT_BR.map(l=>`<tr><td>${esc(l.m)}</td><td>${esc(l.q)}</td><td>${esc(l.o)}</td></tr>`).join("")) +
     `<h3>Paraguai — Ley nº 7021/2022</h3>` +
     tbl(["Via","Objeto aplicável","Observação"], LICIT_PY.map(l=>`<tr><td>${esc(l.m)}</td><td>${esc(l.q)}</td><td>${esc(l.o)}</td></tr>`).join("")));
 
-  s.push(`<h2 class="pb">11. Captação de recursos</h2>` +
+  s.push(`<h2 class="pb">14. Captação de recursos</h2>` +
     tbl(["Fonte","Tipo","Uso previsto","Estágio","Situação","Valor","Ponto focal"],
       CAPTACAO.map((c,i)=>{ const st=D.captacao[i]||{};
         const rot = {nao:"Não iniciado",mapeado:"Mapeado",contato:"Contato feito",submetido:"Submetido",aprovado:"Aprovado",recusado:"Recusado"}[st.status||"nao"];
         return `<tr><td>${esc(c.fonte)}</td><td>${esc(c.tipo)}</td><td>${esc(c.uso)}</td><td>${esc(c.est)}</td>
           <td>${rot}</td><td>${st.valor?money(num(st.valor)):"—"}</td><td>${esc(st.contato||"—")}</td></tr>`; }).join("")));
 
-  s.push(`<h2 class="pb">12. Próximos passos</h2><ol>
+  s.push(`<h2 class="pb">15. Próximos passos</h2><ol>
     <li>Fechar a linha de base do corredor antes de qualquer compromisso de obra ou compra.</li>
     <li>Protocolar carta de intenção junto a mais de um produtor oficial de soro, em paralelo.</li>
     <li>Abrir o licenciamento ambiental e constituir a comissão de ética no uso de animais no mês 1.</li>
@@ -1134,11 +1235,379 @@ function montarLivro(){
 }
 
 /* ============================================================
+   FORMAÇÃO TÉCNICA — TRILHAS E MODELO PEDAGÓGICO
+   ============================================================ */
+
+const PEDAG = [
+  {t:"Competência, não carga horária",
+   d:"Ninguém é liberado para operar porque cumpriu um número de horas. É liberado quando executa o procedimento completo, sozinho, diante de avaliador, sem erro crítico. A carga horária abaixo é estimativa de projeto para dimensionar custo e escala — não é o critério de aprovação."},
+  {t:"Quatro degraus, sempre na mesma ordem",
+   d:"Teoria, simulação com material inerte ou animal já falecido, prática supervisionada com o supervisor a um braço de distância, e só então prática autônoma com auditoria por amostragem. Pular o terceiro degrau é a causa mais comum de acidente ocupacional em serpentário."},
+  {t:"Quem aprende forma o próximo",
+   d:"Cada trilha tem uma trilha-espelho de formação de formadores. O piloto só é replicável se o segundo território for formado por gente do primeiro, e não por consultoria externa recontratada. É esta escolha, e não o equipamento, que define se o custo por território cai na escala."},
+  {t:"A formação é o ativo que fica",
+   d:"Equipamento deprecia e financiamento acaba. A competência instalada no território permanece, desde que esteja registrada em pessoas que moram ali. Por isso a meta de origem local da equipe entra como indicador, não como intenção."},
+  {t:"Avaliação prática, registrada e contestável",
+   d:"Cada avaliação gera registro assinado com data, avaliador, procedimento e resultado. Reprovar é parte normal do processo e não encerra a trilha: gera novo ciclo de prática supervisionada. Sem registro, não há como auditar nem como defender a formação diante de conselho profissional."}
+];
+
+const TRILHAS = [
+  {id:"A", nome:"Herpetocultura, extração e biossegurança", est:2, cor:"t",
+   quem:"Técnicos de herpetocultura e responsável técnico do serpentário",
+   porque:"É a trilha que cria um risco ocupacional que o território não tinha. Antes do serpentário, ninguém em Uirapuru era mordido dentro do próprio local de trabalho. A formação existe tanto para produzir peçonha com qualidade quanto para que esse risco criado não se materialize.",
+   entrada:["Ensino técnico completo em biologia, zootecnia ou área correlata","Aptidão em exame ocupacional específico","Sem restrição de acuidade visual ou motricidade fina não corrigida"],
+   carga:{teoria:40, sim:60, sup:160, total:260},
+   metodo:["Teoria: taxonomia das espécies de interesse médico da região, fisiopatologia do envenenamento, legislação de fauna e normas de biossegurança","Simulação: manejo com gancho e tubo de contenção em exemplares inertes, até automatismo do gesto","Supervisionada: contenção e extração em animal vivo com responsável técnico presente e kit de emergência armado","Autônoma: extração em escala regular, com auditoria por amostragem e revisão de incidentes"],
+   avaliacao:"Execução completa de contenção, extração e devolução ao recinto, em três exemplares de espécies diferentes, sem intervenção do avaliador e sem quebra de barreira de biossegurança.",
+   cert:"Certificado pelo responsável técnico, com anotação em conselho profissional quando a formação de origem exigir.",
+   recert:"Reavaliação prática semestral e reciclagem obrigatória após qualquer afastamento maior que 60 dias.",
+   risco:"Formar rápido para cumprir cronograma é a decisão que mata alguém. Esta trilha é a única cujo atraso é preferível ao encurtamento."},
+
+  {id:"B", nome:"Manejo equino, bem-estar e sangria", est:2, cor:"v",
+   quem:"Veterinário responsável, auxiliares de biotério e tratadores",
+   porque:"O cavalo é o equipamento mais caro e mais sensível da operação, e o único que adoece. Manejo ruim não aparece como acidente: aparece como queda de título de anticorpo meses depois, quando a causa já não é rastreável.",
+   entrada:["Veterinário com registro ativo para a função de responsável","Auxiliares com experiência prévia comprovada em lida com equinos","Curso de bem-estar animal e comitê de ética em uso de animais"],
+   carga:{teoria:32, sim:40, sup:120, total:192},
+   metodo:["Teoria: imunização hiperimune, curva de título, bem-estar aplicado e marco legal de uso de animais","Simulação: contenção, acesso venoso e volume de sangria em modelo, antes de qualquer animal","Supervisionada: ciclo completo de imunização e sangria acompanhado pelo veterinário responsável","Autônoma: condução da rotina com revisão veterinária programada e auditoria do comitê de ética"],
+   avaliacao:"Condução de um ciclo completo em um animal, do reforço à sangria, com registro clínico correto e sem sinal de estresse evitável documentado.",
+   cert:"Atestado do veterinário responsável, vinculado ao protocolo aprovado pelo comitê de ética em uso de animais.",
+   recert:"Auditoria anual do comitê de ética, com revisão dos registros clínicos do plantel.",
+   risco:"Rotatividade de tratador é o maior inimigo: o animal reconhece quem o maneja e responde ao desconhecido com estresse. A retenção desta função vale mais que o salário que a sustenta."},
+
+  {id:"C", nome:"Atendimento ao acidentado e aplicação de soro", est:2, cor:"a",
+   quem:"Médicos, enfermeiros e técnicos de enfermagem da rede municipal",
+   porque:"O soro existir no território não salva ninguém se a equipe hesitar em indicá-lo. O gargalo documentado não é a falta de ampola: é a insegurança clínica diante de um quadro que a equipe vê poucas vezes por ano e a conduta diante da reação precoce.",
+   entrada:["Vínculo ativo com a rede municipal ou com o ponto de referência","Registro em conselho profissional compatível com o ato que vai executar"],
+   carga:{teoria:24, sim:32, sup:40, total:96},
+   metodo:["Teoria: protocolo clínico e diretriz terapêutica vigente, classificação de gravidade e indicação por tipo de acidente","Simulação: caso clínico encenado com cronômetro, incluindo reação precoce ao soro e sua condução","Supervisionada: atendimento real com retaguarda de teleconsultoria ativa durante a conduta","Autônoma: atendimento com discussão retrospectiva de todos os casos graves"],
+   avaliacao:"Condução de três casos simulados de gravidades diferentes dentro do tempo-alvo, com indicação correta e manejo adequado de reação adversa.",
+   cert:"Certificação pela coordenação médica do projeto em conjunto com a secretaria municipal de saúde.",
+   recert:"Simulação anual obrigatória, porque a competência decai justamente onde o caso é raro.",
+   risco:"A indicação do soro é ato médico. A trilha forma a equipe inteira para reconhecer e preparar, mas não transfere a quem não pode exercer a decisão de prescrever — e a plataforma não deve sugerir o contrário."},
+
+  {id:"D", nome:"Notificação, vigilância e registro georreferenciado", est:0, cor:"b",
+   quem:"Agentes comunitários, vigilância municipal e recepção das unidades",
+   porque:"É a primeira trilha do cronograma e a mais barata, e disso depende todo o resto. Sem registro correto de hora da picada, hora da chegada e hora da primeira ampola, o piloto termina sem conseguir provar nada — e um piloto que não prova não é replicado.",
+   entrada:["Atuação na rede municipal ou no território","Alfabetização digital básica; a trilha supre o restante"],
+   carga:{teoria:12, sim:16, sup:24, total:52},
+   metodo:["Teoria: por que cada campo existe e o que se perde quando fica vazio","Simulação: preenchimento de fichas a partir de casos narrados, com conferência cruzada","Supervisionada: registro de casos reais com revisão no mesmo dia","Autônoma: registro de rotina com auditoria mensal de completude"],
+   avaliacao:"Preenchimento completo e coerente de dez casos, com os três carimbos de tempo e a localização do acidente.",
+   cert:"Declaração conjunta da vigilância municipal e da coordenação do projeto.",
+   recert:"Revisão anual, somada ao retorno mensal de completude que a própria equipe recebe.",
+   risco:"É a trilha que mais sofre com descontinuidade de agente comunitário. Formar só uma pessoa por microárea é o erro que apaga a série histórica."},
+
+  {id:"E", nome:"Operação aérea remota e cadeia de frio em trânsito", est:2, cor:"t",
+   quem:"Pilotos remotos, observadores e responsável pela cadeia de frio",
+   porque:"Transportar soro não é transportar carga. A ampola tem faixa de temperatura e o voo tem janela regulatória. Quem opera precisa saber abortar — e abortar cedo é a competência mais difícil de ensinar.",
+   entrada:["Habilitação de piloto remoto compatível com a classe da aeronave","Aptidão médica conforme a norma aplicável","Trilha D concluída, para registrar corretamente cada remessa"],
+   carga:{teoria:40, sim:48, sup:80, total:168},
+   metodo:["Teoria: norma aeronáutica vigente, avaliação de risco operacional, meteorologia local e qualificação de embalagem térmica","Simulação: missões em ambiente simulado, com falhas induzidas de enlace, bateria e tempo","Supervisionada: voos reais com carga inerte sobre as rotas do território, em período seco e chuvoso","Autônoma: missões com carga real, sempre com a rota terrestre saindo em paralelo"],
+   avaliacao:"Missão completa com carga inerte na rota mais exigente do território, incluindo decisão de abortar em cenário induzido e registro íntegro de temperatura.",
+   cert:"Validação pela coordenação de operações, condicionada à autorização aeronáutica vigente para a operação pretendida.",
+   recert:"Revalidação conforme a norma aeronáutica e reciclagem a cada mudança de rota ou de aeronave.",
+   risco:"Se a autorização aeronáutica atrasar, esta trilha continua: a formação terrestre e de cadeia de frio tem valor próprio, e a camada aérea entra como extensão quando a licença sair."},
+
+  {id:"F", nome:"Teleconsultoria humana e veterinária", est:3, cor:"v",
+   quem:"Equipe local que solicita e especialistas que respondem",
+   porque:"A teleconsultoria falha por desuso, não por tecnologia. Quem está sozinho às duas da manhã só aciona um sistema que já usou antes em situação calma. Por isso a trilha treina o pedido, e não só a resposta.",
+   entrada:["Trilha C concluída, para a teleconsultoria humana","Registro profissional ativo nas duas pontas"],
+   carga:{teoria:16, sim:24, sup:32, total:72},
+   metodo:["Teoria: marco legal da telessaúde e da telemedicina veterinária, registro e responsabilidade de cada ponta","Simulação: pedidos encenados com dado incompleto, que é a situação real","Supervisionada: casos reais com dupla revisão","Autônoma: uso em plantão, com tempo de resposta medido"],
+   avaliacao:"Abertura de três pedidos completos em tempo-alvo, com informação suficiente para conduta à distância.",
+   cert:"Habilitação no sistema de teleconsultoria do projeto, nominal e auditável.",
+   recert:"Uso mínimo periódico; quem não usa perde a habilitação e refaz a simulação.",
+   risco:"Responsabilidade profissional de quem orienta à distância precisa estar escrita antes do primeiro caso, não depois do primeiro problema."},
+
+  {id:"G", nome:"Primeiros cuidados no território e o que não fazer", est:1, cor:"a",
+   quem:"Agentes comunitários, trabalhadores rurais, escolas e brigadas das empresas locais",
+   porque:"A maior parte do tempo perdido entre a picada e o soro é perdida antes de qualquer serviço de saúde entrar na história. É também onde o dano evitável é maior: torniquete, corte e sucção agravam o quadro. Esta é a trilha de maior alcance e menor custo unitário do projeto.",
+   entrada:["Nenhum pré-requisito formal; conteúdo adaptado para quem não tem formação em saúde"],
+   carga:{teoria:4, sim:4, sup:0, total:8},
+   metodo:["Oficina presencial curta, em linguagem local, com material impresso que fica no domicílio e no posto de trabalho","Demonstração prática de imobilização e transporte","Fixação por repetição anual, e não por profundidade"],
+   avaliacao:"Demonstração prática do que fazer e enunciado correto das três condutas que agravam o quadro.",
+   cert:"Registro de participação; é formação de alcance, não habilitação técnica.",
+   recert:"Repetição anual, com prioridade nos períodos de maior incidência.",
+   risco:"Oficina feita só na sede urbana atinge 1.847 dos 2.798 habitantes e deixa de fora exatamente a população dispersa que mais demora a chegar ao serviço."}
+];
+
+/* ============================================================
+   ASPECTOS SOCIAIS E CUSTOS ASSOCIADOS, POR ESTÁGIO
+   ============================================================ */
+
+const SOCIAIS = [
+  {est:0, nome:"Diagnóstico territorial", cor:"t",
+   oque:"O projeto entra no território pedindo informação antes de entregar qualquer coisa. É o momento de maior assimetria: a comunidade cede tempo, conhecimento e dado pessoal, e ainda não recebe nada em troca.",
+   quem:"Agentes comunitários de saúde, servidores municipais, famílias em área rural dispersa, lideranças locais.",
+   custos:[
+     {c:"Horas de servidor municipal desviadas da rotina", n:"Não aparece em orçamento de equipamento e é pago pelo município em escala, não em dinheiro. Subestimar isso é o que gera resistência da secretaria no estágio seguinte."},
+     {c:"Deslocamento em território de 1.153,5 km² com 2,42 hab/km²", n:"Combustível, diária e veículo para alcançar a população fora da sede. O custo por entrevista cresce com a dispersão, não com a população."},
+     {c:"Consentimento informado e proteção de dados", n:"Tradução para linguagem acessível, tempo de explicação e guarda segura. Custo baixo em dinheiro, alto em tempo, e inegociável."},
+     {c:"Consulta prévia quando houver população indígena afetada", n:"O Censo 2022 registra 9 pessoas indígenas em Uirapuru. Mesmo em número pequeno, consulta livre, prévia e informada é requisito e tem custo de tempo e de interlocução própria."}
+   ],
+   risco:"Levantamento extrativo: coletar dado, publicar fora e não devolver nada ao território. Queima a confiança necessária em todos os estágios seguintes.",
+   mitiga:"Devolutiva pública do diagnóstico no próprio município antes de abrir o estágio 1, em linguagem não técnica.",
+   ind:"Proporção de setores rurais efetivamente visitados, e não apenas de questionários preenchidos."},
+
+  {est:1, nome:"Pactuação e licenciamento", cor:"v",
+   oque:"O projeto passa a existir publicamente. Cria-se expectativa de emprego e de serviço antes de qualquer obra, e abre-se a disputa sobre quem decide e quem se beneficia.",
+   quem:"Conselho municipal de saúde, câmara, secretaria estadual, produtores rurais, empresas do entorno, mineração em Crixás.",
+   custos:[
+     {c:"Participação social efetiva", n:"Audiência, reunião de conselho e tempo de conselheiro, que em município pequeno é trabalho voluntário. Sem apoio de deslocamento e alimentação, participa só quem mora na sede."},
+     {c:"Assessoria jurídica e regulatória", n:"Licenciamento ambiental de manejo de fauna, comitê de ética e instrumento de pactuação. É custo de especialista contratado, não de equipe local."},
+     {c:"Comunicação honesta de prazo", n:"Material e encontros para explicar que a obra não começa no mês seguinte. Barato, e a alternativa é cara."}
+   ],
+   risco:"Captura do serviço por quem financia. Se uma empresa do entorno banca parte da estrutura e passa a ter prioridade de atendimento, o ponto deixa de ser público na prática, ainda que não no papel.",
+   mitiga:"Regra de prioridade clínica escrita no instrumento de pactuação, antes de qualquer aporte privado, e publicada.",
+   ind:"Existência de regra de prioridade pactuada e publicada antes do primeiro aporte privado."},
+
+  {est:2, nome:"Instalação e treinamento", cor:"a",
+   oque:"É onde o projeto vira economia local. Também é onde o custo social fica mais alto e menos visível, porque quase tudo dele é tempo de pessoas que já têm jornada cheia.",
+   quem:"Equipe local em formação, famílias dessa equipe, rede municipal que perde pessoal para a escala de treinamento.",
+   custos:[
+     {c:"Remuneração durante a formação", n:"Ninguém em município com 402 empregos formais larga a renda para treinar de graça. Formação não remunerada seleciona por renda familiar e exclui justamente quem mais precisa do emprego."},
+     {c:"Substituição de quem sai da escala para treinar", n:"O custo invisível que mais quebra cronograma. Treinar a equipe da unidade sem contratar cobertura significa fechar serviço ou cancelar a formação."},
+     {c:"Deslocamento, alojamento e cuidado de dependentes", n:"Em território disperso, é a barreira concreta de acesso à formação, e recai de forma desigual sobre mulheres. Sem essa linha no orçamento, a composição da turma já está decidida."},
+     {c:"Saúde e segurança ocupacional do risco criado", n:"Exame específico, imunização, kit de emergência e protocolo de acidente ocupacional. O serpentário introduz um risco que o território não tinha: esse custo é obrigação, não item opcional."}
+   ],
+   risco:"Formar pessoas de fora e alojá-las no município. Entrega o piloto no prazo e não deixa competência alguma quando o financiamento termina.",
+   mitiga:"Meta explícita de origem local da equipe formada, acompanhada como indicador, com a trilha de formação de formadores iniciada ainda no estágio 2.",
+   ind:"Proporção da equipe formada que reside no território, e proporção de mulheres entre os formados."},
+
+  {est:3, nome:"Operação assistida", cor:"b",
+   oque:"O serviço passa a existir de fato. O problema deixa de ser instalar e passa a ser manter, num mercado de trabalho que disputa exatamente a competência recém-criada.",
+   quem:"Equipe operante, população atendida, gestão municipal que herda o custeio.",
+   custos:[
+     {c:"Retenção da equipe formada", n:"Crixás, a 17 mil habitantes de distância, tem mineração de ouro em larga escala e capacidade de pagar mais. Um técnico formado aqui é alvo imediato de contratação. Retenção é linha de custo permanente, não imprevisto."},
+     {c:"Custeio após o fim do financiamento do piloto", n:"Quem paga o plantão no mês 13 precisa estar definido no mês 1. Transferir essa conta a um município pequeno sem pactuação prévia é transferir o encerramento do serviço."},
+     {c:"Manutenção da formação viva", n:"Simulação anual, reciclagem e substituição de quem sai. Em serviço de baixo volume, a competência decai por falta de uso."}
+   ],
+   risco:"Expectativa criada e não sustentada. Um serviço que abre e fecha deixa o território em situação pior do que antes, porque destrói a confiança que o próximo projeto precisaria.",
+   mitiga:"Pactuação de custeio pós-piloto assinada antes da inauguração, e critério explícito de encerramento responsável se o custeio não se confirmar.",
+   ind:"Rotatividade da equipe formada e existência de fonte de custeio pactuada para o mês 13."}
+];
+
+/* ============================================================
+   ÍCONES
+   ============================================================ */
+const IC = {
+  diag:'<path d="M3 17l5-5 4 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="8" r="2" fill="currentColor"/>',
+  pacto:'<path d="M8 12l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>',
+  obra:'<path d="M3 20h18M6 20V9l6-4 6 4v11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2"/>',
+  oper:'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  form:'<path d="M12 4L2 9l10 5 10-5-10-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  social:'<circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c0-3.3 2.7-5 6-5s6 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 6.5a3 3 0 0 1 0 5.8M18 19c0-2.4-.9-4-2.3-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  custo:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v10M9.5 9.5c0-1.1 1.1-1.8 2.5-1.8s2.5.7 2.5 1.8-1.1 1.6-2.5 1.9-2.5.8-2.5 1.9 1.1 1.8 2.5 1.8 2.5-.7 2.5-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  risco:'<path d="M12 3l9.5 17h-19L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/>',
+  livro:'<path d="M4 4.5h6a3 3 0 0 1 3 3V20a2.5 2.5 0 0 0-2.5-2.5H4v-13z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M20 4.5h-6a3 3 0 0 0-3 3V20a2.5 2.5 0 0 1 2.5-2.5H20v-13z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'
+};
+const ico = (k, s) => `<svg viewBox="0 0 24 24" width="${s||22}" height="${s||22}" aria-hidden="true" style="flex-shrink:0">${IC[k]||""}</svg>`;
+const ICO_EST = ["diag","pacto","obra","oper"];
+const corVar = c => c==="t"?"teal":c==="v"?"violet":c==="a"?"amber":"brand";
+
+/* ============================================================
+   SEÇÃO — FORMAÇÃO TÉCNICA
+   ============================================================ */
+function secFormacao(){
+  const sel = TRILHAS.find(t=>t.id===trilhaSel) || TRILHAS[0];
+  const cv = corVar(sel.cor);
+  const horas = TRILHAS.reduce((a,t)=>a+t.carga.total,0);
+
+  const princ = PEDAG.map((p,i)=>`<div class="card pad-s rv" style="--d:${i*60}ms">
+    <div class="row" style="gap:10px;align-items:flex-start">
+      <div style="color:var(--brand)">${ico("form",20)}</div>
+      <div><h3 style="margin:0 0 4px">${esc(p.t)}</h3><p class="small" style="margin:0">${esc(p.d)}</p></div>
+    </div></div>`).join("");
+
+  const chips = TRILHAS.map(t=>`<button class="tchip" data-trilha="${t.id}" aria-pressed="${t.id===sel.id}"
+    style="--c:var(--${corVar(t.cor)})"><span class="tchipid">${t.id}</span>${esc(t.nome)}</button>`).join("");
+
+  const barra = (() => {
+    const c = sel.carga, tot = c.total || 1;
+    const seg = (v,lbl,cor)=> v? `<div style="width:${v/tot*100}%;background:var(--${cor});height:100%" title="${lbl}"></div>`:"";
+    return `<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;border:1px solid var(--line)">
+      ${seg(c.teoria,"Teoria","teal")}${seg(c.sim,"Simulação","violet")}${seg(c.sup,"Supervisionada","amber")}</div>
+      <div class="row small" style="gap:16px;margin-top:8px;flex-wrap:wrap">
+        <span><b>${c.teoria}h</b> teoria</span><span><b>${c.sim}h</b> simulação</span>
+        <span><b>${c.sup}h</b> supervisionada</span><span class="muted">≈ ${c.total}h de referência</span></div>`;
+  })();
+
+  return `<h1 class="rv">Formação técnica da equipe local</h1>
+  <p class="lead rv">Sete trilhas, ancoradas nos pontos de referência do território. O desenho pedagógico é a parte do projeto que decide se o piloto deixa um serviço funcionando ou apenas um prédio equipado — e é a única entrega que continua rendendo depois que o financiamento acaba.</p>
+
+  <div class="grid g2 rv" style="margin-bottom:22px">${princ}</div>
+
+  <h2 class="rv">As sete trilhas</h2>
+  <div class="tchips rv">${chips}</div>
+
+  <div class="card pad rv">
+    <div class="between" style="align-items:flex-start;gap:14px;flex-wrap:wrap">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <div class="trbadge" style="background:var(--${cv}-s);color:var(--${cv})">${esc(sel.id)}</div>
+        <div><h2 style="margin:0">${esc(sel.nome)}</h2>
+          <p class="small muted" style="margin:4px 0 0">${esc(sel.quem)}</p></div>
+      </div>
+      <span class="pill">Estágio ${sel.est}</span>
+    </div>
+
+    <div class="note" style="margin:18px 0">
+      <div class="row" style="gap:10px;align-items:flex-start"><div style="color:var(--brand)">${ico("risco",20)}</div>
+      <p style="margin:0"><strong>Por que esta trilha existe.</strong> ${esc(sel.porque)}</p></div>
+    </div>
+
+    <div class="grid g2">
+      <div>
+        <h3>Pré-requisitos de entrada</h3>
+        <ul class="small">${sel.entrada.map(e=>`<li>${esc(e)}</li>`).join("")}</ul>
+        <h3 style="margin-top:18px">Carga de referência</h3>
+        ${barra}
+      </div>
+      <div>
+        <h3>Progressão pedagógica</h3>
+        <ol class="degraus">${sel.metodo.map(m=>`<li>${esc(m)}</li>`).join("")}</ol>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:20px">
+      <div class="card pad-s"><h3 style="margin:0 0 5px">Como se aprova</h3><p class="small" style="margin:0">${esc(sel.avaliacao)}</p></div>
+      <div class="card pad-s"><h3 style="margin:0 0 5px">Quem certifica</h3><p class="small" style="margin:0">${esc(sel.cert)}</p></div>
+      <div class="card pad-s"><h3 style="margin:0 0 5px">Recertificação</h3><p class="small" style="margin:0">${esc(sel.recert)}</p></div>
+    </div>
+
+    <div class="note" style="margin-top:18px;border-left:3px solid var(--amber)">
+      <p style="margin:0"><strong>O risco desta trilha.</strong> ${esc(sel.risco)}</p>
+    </div>
+  </div>
+
+  <p class="src rv">Carga horária é parâmetro de dimensionamento do projeto, não norma de conselho profissional. A aprovação é por competência demonstrada. Soma de referência das sete trilhas: ${horas} horas por ciclo completo de formação de uma equipe.</p>`;
+}
+
+/* ============================================================
+   SEÇÃO — ASPECTOS SOCIAIS E CUSTOS
+   ============================================================ */
+function secSocial(){
+  const blocos = SOCIAIS.map((s,i)=>{
+    const cv = corVar(s.cor);
+    return `<div class="card pad rv" style="--d:${i*80}ms;border-top:3px solid var(--${cv})">
+      <div class="row" style="gap:12px;align-items:flex-start;margin-bottom:12px">
+        <div class="trbadge" style="background:var(--${cv}-s);color:var(--${cv})">${ico(ICO_EST[s.est],22)}</div>
+        <div><h2 style="margin:0">Estágio ${s.est} — ${esc(s.nome)}</h2>
+        <p class="small muted" style="margin:4px 0 0">${esc(s.quem)}</p></div>
+      </div>
+
+      <p>${esc(s.oque)}</p>
+
+      <h3 style="margin-top:18px">${ico("custo",18)} Custos sociais associados</h3>
+      <div class="custlist">${s.custos.map(c=>`<div class="custrow">
+        <div class="custc">${esc(c.c)}</div><div class="custn small">${esc(c.n)}</div></div>`).join("")}</div>
+
+      <div class="grid g2" style="margin-top:18px">
+        <div class="note" style="border-left:3px solid var(--amber)">
+          <p class="small" style="margin:0"><strong>Risco social.</strong> ${esc(s.risco)}</p></div>
+        <div class="note" style="border-left:3px solid var(--brand)">
+          <p class="small" style="margin:0"><strong>Mitigação pactuada.</strong> ${esc(s.mitiga)}</p></div>
+      </div>
+      <p class="src" style="margin-top:12px"><strong>Indicador social:</strong> ${esc(s.ind)}</p>
+    </div>`;
+  }).join("");
+
+  return `<h1 class="rv">Aspectos sociais e custos associados</h1>
+  <p class="lead rv">Nenhum dos custos desta página aparece numa planilha de equipamento, e quase todos são pagos em tempo de pessoas que já têm jornada cheia. Ignorá-los não os elimina: transfere-os para o município, para a equipe ou para a comunidade, onde reaparecem como atraso, evasão da formação ou perda de confiança.</p>
+
+  <div class="card pad rv" style="background:var(--brand-s)">
+    <div class="row" style="gap:12px;align-items:flex-start">
+      <div style="color:var(--brand)">${ico("social",24)}</div>
+      <div>
+        <h3 style="margin:0 0 6px">O território em números, para dimensionar o custo social</h3>
+        <p class="small" style="margin:0">Uirapuru tem 2.798 habitantes em 1.153,5 km², densidade de 2,42 habitantes por km², com 1.847 pessoas na sede urbana e 402 empregos formais registrados em 2023. Isso significa que aproximadamente um terço da população vive fora da sede, que o custo de alcance cresce com a dispersão e não com o número de pessoas, e que uma dezena de vagas formais criadas pelo projeto representa um movimento perceptível no mercado de trabalho local. Toda decisão de custo social abaixo parte desses números.</p>
+      </div>
+    </div>
+  </div>
+
+  ${blocos}
+
+  <p class="src rv">Dados de população, área, densidade e situação do domicílio: IBGE, Censo 2022. Empregos formais: IBGE, Cadastro Central de Empresas, 2023. Mineração em Crixás: perfil municipal do IBGE. Consulta livre, prévia e informada a povos indígenas: Convenção 169 da Organização Internacional do Trabalho, promulgada no Brasil pelo Decreto nº 5.051/2004 e reeditada pelo Decreto nº 10.088/2019.</p>`;
+}
+
+/* ============================================================
+   SEÇÃO — LINHA DO TEMPO INTERATIVA
+   ============================================================ */
+function secLinha(){
+  const e = ESTAGIOS[estSel] || ESTAGIOS[0];
+  const soc = SOCIAIS.find(s=>s.est===estSel) || SOCIAIS[0];
+  const trl = TRILHAS.filter(t=>t.est===estSel);
+  const sps = SPRINTS.filter(s=>s.s>=e.de && s.s<=e.ate);
+  const feitos = sps.filter(s=>D.sprints[s.s]).length;
+  const cv = corVar(e.cor);
+
+  const marcos = ESTAGIOS.map((x,i)=>{
+    const meio = ((x.de-1)+(x.ate))/2/24*100;
+    const ativo = i===estSel;
+    return `<button class="marco" data-est="${i}" aria-pressed="${ativo}" style="left:${meio}%;--c:var(--${corVar(x.cor)});--cs:var(--${corVar(x.cor)}-s)">
+      <span class="marcoico">${ico(ICO_EST[i],20)}</span>
+      <span class="marcolbl"><b>${esc(x.e)}</b><br>${esc(x.nome)}<br><span class="muted">sprints ${x.de}–${x.ate}</span></span>
+    </button>`;
+  }).join("");
+
+  const faixas = ESTAGIOS.map(x=>{
+    const l=(x.de-1)/24*100, w=(x.ate-x.de+1)/24*100;
+    return `<div class="faixa" style="left:${l}%;width:${w}%;background:var(--${corVar(x.cor)}-s)"></div>`;
+  }).join("");
+
+  return `<h1 class="rv">Linha do tempo do piloto</h1>
+  <p class="lead rv">Doze meses, 24 sprints, quatro estágios. Clique em um estágio para ver o que acontece nele: as sprints, as trilhas de formação que começam, os custos sociais que aparecem e o risco que precisa estar coberto antes de avançar.</p>
+
+  <div class="card pad rv">
+    <div class="tl">
+      <div class="tlfaixas">${faixas}<div class="tleixo"></div></div>
+      <div class="tlmarcos">${marcos}</div>
+      <div class="tlmeses"><span>mês 1</span><span>mês 6</span><span>mês 12</span></div>
+    </div>
+  </div>
+
+  <div class="card pad rv" style="border-top:4px solid var(--${cv})">
+    <div class="between" style="align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:6px">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <div class="trbadge" style="background:var(--${cv}-s);color:var(--${cv})">${ico(ICO_EST[estSel],24)}</div>
+        <div><h2 style="margin:0">${esc(e.e)} — ${esc(e.nome)}</h2>
+        <p class="small muted" style="margin:4px 0 0">Sprints ${e.de} a ${e.ate} · ${sps.length} sprints · ${feitos} marcada${feitos===1?"":"s"} como concluída${feitos===1?"":"s"}</p></div>
+      </div>
+      <span class="pill">${Math.round(feitos/Math.max(sps.length,1)*100)}% do estágio</span>
+    </div>
+
+    <div class="grid g2" style="margin-top:16px">
+      <div>
+        <h3>${ico("pacto",18)} O que se faz</h3>
+        <div class="tlsp">${sps.map(s=>`<div class="tlsprow ${D.sprints[s.s]?"ok":""}">
+          <span class="sprintno">S${s.s}</span><div><b>${esc(s.t)}</b><p class="small muted" style="margin:2px 0 0">${esc(s.d)}</p></div></div>`).join("")}</div>
+      </div>
+      <div>
+        <h3>${ico("form",18)} Formação que começa aqui</h3>
+        ${trl.length? `<div class="tlsp">${trl.map(t=>`<button class="tltrilha" data-irtrilha="${t.id}">
+            <span class="trbadge sm" style="background:var(--${corVar(t.cor)}-s);color:var(--${corVar(t.cor)})">${t.id}</span>
+            <div><b>${esc(t.nome)}</b><p class="small muted" style="margin:2px 0 0">${esc(t.quem)} · ${t.carga.total}h de referência</p></div></button>`).join("")}</div>`
+          : `<p class="small muted">Nenhuma trilha começa neste estágio. As trilhas em curso seguem em prática supervisionada.</p>`}
+
+        <h3 style="margin-top:20px">${ico("custo",18)} Custos sociais que aparecem</h3>
+        <ul class="small">${soc.custos.map(c=>`<li>${esc(c.c)}</li>`).join("")}</ul>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:18px;border-left:3px solid var(--amber)">
+      <div class="row" style="gap:10px;align-items:flex-start"><div style="color:var(--amber)">${ico("risco",20)}</div>
+      <p style="margin:0"><strong>O que precisa estar coberto antes de avançar.</strong> ${esc(soc.risco)} <em>Mitigação:</em> ${esc(soc.mitiga)}</p></div>
+    </div>
+  </div>
+
+  <p class="src rv">A linha do tempo lê o mesmo estado das sprints marcadas na aba Roadmap: marcar uma sprint lá atualiza o percentual aqui.</p>`;
+}
+
+/* ============================================================
    RENDER
    ============================================================ */
 const SECOES = {apres:secApres, niveis:secNiveis, criticos:secCriticos, pessoas:secPessoas,
   custos:secCustos, previsao:secPrevisao, roadmap:secRoadmap, recursos:secRecursos,
-  painel:secPainel, livro:secLivro};
+  painel:secPainel, livro:secLivro,
+  formacao:secFormacao, social:secSocial, linha:secLinha};
 
 function render(){
   pintaNav();
@@ -1150,6 +1619,9 @@ function render(){
 }
 
 function ligar(){
+  document.querySelectorAll("[data-trilha]").forEach(el=>el.onclick=()=>{ trilhaSel=el.dataset.trilha; render(); });
+  document.querySelectorAll("[data-est]").forEach(el=>el.onclick=()=>{ estSel=parseInt(el.dataset.est,10); render(); });
+  document.querySelectorAll("[data-irtrilha]").forEach(el=>el.onclick=()=>{ trilhaSel=el.dataset.irtrilha; aba="formacao"; history.replaceState(null,"","#formacao"); render(); window.scrollTo({top:0,behavior:"smooth"}); });
   document.querySelectorAll("[data-nivel]").forEach(el=>el.onclick=()=>{ nivelSel=parseInt(el.dataset.nivel,10); render(); });
 
   document.querySelectorAll("[data-crit]").forEach(el=>el.onchange=()=>{

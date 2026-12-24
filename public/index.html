@@ -6,146 +6,194 @@
 <title>lab.m3d.pro</title>
 <style>
 :root{--bg:#f6faf8;--surface:#fff;--line:#e0ebe4;--line2:#cfe0d6;--ink:#10281f;--ink2:#4e6c5d;--ink3:#86a193;
-  --brand:#0f9d6e;--brand-d:#0a7a55;--brand-s:#e7f7f0;--teal:#0ea3b5;--teal-s:#e4f6f8;--violet:#6a5ad4;--violet-s:#efecfd}
+  --brand:#0f9d6e;--brand-d:#0a7a55;--brand-s:#e7f7f0;--teal:#0ea3b5;--teal-s:#e4f6f8;
+  --violet:#6a5ad4;--violet-s:#efecfd;--amber:#b8810d;--amber-s:#fdf3df;--rose:#cf4750;--rose-s:#fdeded}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.62 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{max-width:900px;margin:0 auto;padding:0 22px 80px}
-header{border-bottom:1px solid var(--line);background:rgba(246,250,248,.9);backdrop-filter:blur(12px)}
-.hrow{max-width:900px;margin:0 auto;padding:13px 22px;display:flex;align-items:center;gap:11px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 22px 80px}
+header{border-bottom:1px solid var(--line);background:rgba(246,250,248,.9);backdrop-filter:blur(12px);position:sticky;top:0;z-index:20}
+.hrow{max-width:1040px;margin:0 auto;padding:13px 22px;display:flex;align-items:center;gap:11px}
 .brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.4px;font-size:17px}
 .brand small{display:block;font-weight:500;font-size:11px;color:var(--ink3);letter-spacing:.1px}
-h1{font-size:31px;line-height:1.16;margin:38px 0 10px;letter-spacing:-1px;font-weight:760}
-.lead{color:var(--ink2);font-size:15.5px;max-width:66ch;margin:0 0 30px}
-h2{font-size:16px;margin:34px 0 12px;font-weight:700;letter-spacing:-.2px}
-.apps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
-a.app{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);
-  border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,40,31,.05),0 8px 24px -14px rgba(16,40,31,.18);
-  transition:.24s cubic-bezier(.2,.7,.3,1)}
-a.app:hover{transform:translateY(-3px);border-color:var(--brand);box-shadow:0 14px 34px -18px rgba(10,122,85,.5)}
-a.app .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;margin-bottom:13px}
-a.app h3{margin:0 0 5px;font-size:16.5px;font-weight:700;letter-spacing:-.2px}
-a.app p{margin:0;font-size:13px;color:var(--ink2);line-height:1.55}
-a.app .go{margin-top:13px;font-size:12.5px;color:var(--brand-d);font-weight:620}
+h1{font-size:33px;line-height:1.14;margin:40px 0 10px;letter-spacing:-1.1px;font-weight:760;max-width:19ch}
+.lead{color:var(--ink2);font-size:15.5px;max-width:68ch;margin:0 0 14px}
+h2{font-size:13px;margin:38px 0 14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+
+/* faixa de números */
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0 4px}
+.num{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:15px 16px}
+.num b{display:block;font-size:25px;font-weight:750;letter-spacing:-.6px;color:var(--brand-d);line-height:1}
+.num span{display:block;font-size:12px;color:var(--ink2);margin-top:6px;line-height:1.45}
+
+/* cartões */
+.apps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(252px,1fr))}
+a.app{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);
+  border-radius:16px;padding:19px;box-shadow:0 1px 2px rgba(16,40,31,.05),0 8px 24px -14px rgba(16,40,31,.18);
+  transition:transform .24s cubic-bezier(.2,.7,.3,1),border-color .24s,box-shadow .24s}
+a.app:hover,a.app:focus-visible{transform:translateY(-3px);border-color:var(--c,var(--brand));
+  box-shadow:0 16px 36px -18px rgba(10,122,85,.45);outline:none}
+a.app .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;margin-bottom:13px;
+  background:var(--cs,var(--brand-s));color:var(--c,var(--brand));transition:transform .3s cubic-bezier(.2,.7,.3,1)}
+a.app:hover .ic{transform:scale(1.08) rotate(-4deg)}
+a.app h3{margin:0 0 5px;font-size:16px;font-weight:700;letter-spacing:-.2px}
+a.app p{margin:0;font-size:12.8px;color:var(--ink2);line-height:1.55;flex-grow:1}
+a.app .go{margin-top:14px;font-size:12.5px;color:var(--c,var(--brand-d));font-weight:650;display:flex;align-items:center;gap:5px}
+a.app:hover .go .arr{transform:translateX(3px)}
+.go .arr{transition:transform .22s}
+
+/* destaque do livro */
+a.livro{grid-column:1/-1;flex-direction:row;align-items:center;gap:20px;background:linear-gradient(100deg,#0f2b23,#164034);
+  border-color:#0f2b23;color:#eaf6f0}
+a.livro:hover{border-color:var(--brand);box-shadow:0 18px 44px -20px rgba(10,122,85,.6)}
+a.livro .ic{background:rgba(95,211,164,.16);color:#5fd3a4;margin:0;width:56px;height:56px;flex-shrink:0}
+a.livro h3{color:#fff;font-size:18px}
+a.livro p{color:#a8c8ba;font-size:13px}
+a.livro .go{color:#5fd3a4;margin-top:9px}
+@media(max-width:620px){a.livro{flex-direction:column;align-items:flex-start}}
+
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
 .small{font-size:13px;color:var(--ink2)}
 .muted{font-size:12.5px;color:var(--ink3)}
-ul{margin:8px 0 0;padding-left:18px}
-li{margin-bottom:4px;font-size:13.5px;color:var(--ink2)}
-.acesso{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.acesso{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);flex-wrap:wrap}
 .acesso a,.acesso button{border:1px solid var(--line2);background:var(--surface);border-radius:999px;
   padding:6px 14px;font-size:13px;cursor:pointer;color:var(--ink);text-decoration:none;transition:.18s;font-weight:550}
 .acesso a:hover,.acesso button:hover{border-color:var(--brand);color:var(--brand-d);background:var(--brand-s)}
 .acesso .forte{background:var(--brand);border-color:var(--brand);color:#fff}
 .acesso .forte:hover{background:var(--brand-d);border-color:var(--brand-d);color:#fff}
-.acesso .pt{width:8px;height:8px;border-radius:50%;display:inline-block}
-.so-membro{display:none}
-.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--ink3);font-size:12px}
-.rv{opacity:0;transform:translateY(14px);animation:up .6s cubic-bezier(.2,.7,.3,1) forwards}
-.rv:nth-child(2){animation-delay:.08s}.rv:nth-child(3){animation-delay:.16s}
-@keyframes up{to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.rv{animation:none;opacity:1;transform:none}}
+.acesso .pt{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--brand)}
+.foot{margin-top:46px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3)}
+
+/* entrada animada */
+.rv{opacity:0;transform:translateY(14px);transition:opacity .5s cubic-bezier(.2,.7,.3,1),transform .5s cubic-bezier(.2,.7,.3,1);transition-delay:var(--d,0ms)}
+.rv.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .rv{opacity:1;transform:none;transition:none}
+  a.app,a.app .ic,.go .arr{transition:none}
+  a.app:hover{transform:none}a.app:hover .ic{transform:none}
+}
 </style>
 </head>
 <body>
+
 <header>
   <div class="hrow">
-    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
       <path d="M12 6.5c-3.6 0-5.6 2.4-5.6 5.2 0 4.1 5.6 4.7 5.6 7.9 0 1.9-1.5 3-3.2 3" fill="none" stroke="#0f9d6e" stroke-width="2.3" stroke-linecap="round"/>
       <path d="M19 10h6.2l-2.1 4.1V22a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3v-7.9L14 10h5z" fill="none" stroke="#0ea3b5" stroke-width="2" stroke-linejoin="round"/>
       <path d="M16.3 19.2h7.3V22a3 3 0 0 1-3 3h-1.3a3 3 0 0 1-3-3z" fill="#0ea3b5" opacity=".3"/>
     </svg>
-    <div class="brand"><div>lab.m3d.pro<small>Laboratório de soro antiofídico e doenças tropicais em rede</small></div></div>
-    <div style="flex:1"></div>
-    <div id="acesso" class="acesso"></div>
+    <div class="brand" style="flex-grow:1">lab.m3d.pro<small>Laboratório de soro antiofídico e doenças tropicais em rede</small></div>
+    <div class="acesso" id="acesso"></div>
   </div>
 </header>
 
 <div class="wrap">
-  <h1>Soro antiofídico produzido onde a picada acontece</h1>
-  <p class="lead">Instituto binacional de produção de soro com rede territorial de atendimento, entrega aérea e telessaúde. Piloto em Uirapuru, Goiás. Duas ferramentas abertas abaixo.</p>
+  <h1 class="rv">Soro antiofídico produzido onde a picada acontece</h1>
+  <p class="lead rv" style="--d:60ms">Instituto binacional de produção de soro com rede territorial de atendimento, entrega aérea e telessaúde. Piloto de doze meses em Uirapuru, Goiás. Tudo abaixo está aberto, sem senha.</p>
 
+  <div class="nums">
+    <div class="num rv" style="--d:100ms"><b>31.735</b><span>acidentes ofídicos no Brasil em 2024, com 127 óbitos</span></div>
+    <div class="num rv" style="--d:150ms"><b>~9 mi</b><span>de pessoas a mais de 2 horas do soro mais próximo</span></div>
+    <div class="num rv" style="--d:200ms"><b>1h30</b><span>parâmetro de acesso da NT Conjunta nº 127/2026</span></div>
+    <div class="num rv" style="--d:250ms"><b>24</b><span>sprints de duas semanas no piloto</span></div>
+  </div>
+
+  <h2 class="rv">Percorrer o projeto</h2>
   <div class="apps">
-    <a class="app rv" href="plataforma.html">
-      <div class="ic" style="background:var(--brand-s)">
-        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" fill="none" stroke="#0a7a55" stroke-width="2" stroke-linecap="round"/></svg>
-      </div>
-      <h3>Plataforma de Projeto</h3>
-      <p>Apresentação, níveis de engajamento, pontos críticos, participantes e vagas, custos, previsões, KPIs, sprints, licitações e captação. Exporta o livro PDF completo.</p>
-      <div class="go">Abrir &rarr;</div>
+
+    <a class="app rv" style="--d:60ms;--c:var(--teal);--cs:var(--teal-s)" href="plataforma.html#linha">
+      <span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <h3>Linha do tempo</h3>
+      <p>Os quatro estágios do piloto em doze meses. Clique num estágio e veja o que se executa, que formação começa, que custo social aparece e o que precisa estar coberto antes de avançar.</p>
+      <span class="go">Abrir <span class="arr">&rarr;</span></span>
     </a>
-    <a class="app rv" href="territorio.html">
-      <div class="ic" style="background:var(--teal-s)">
-        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" fill="none" stroke="#0a7d8b" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#0a7d8b" stroke-width="1.6"/></svg>
-      </div>
+
+    <a class="app rv" style="--d:110ms;--c:var(--brand);--cs:var(--brand-s)" href="plataforma.html#formacao">
+      <span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4L2 9l10 5 10-5-10-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <h3>Formação técnica</h3>
+      <p>Sete trilhas para a equipe local nos pontos de referência: pré-requisitos, progressão pedagógica em quatro degraus, como se aprova, quem certifica e o risco próprio de cada trilha.</p>
+      <span class="go">Abrir <span class="arr">&rarr;</span></span>
+    </a>
+
+    <a class="app rv" style="--d:160ms;--c:var(--amber);--cs:var(--amber-s)" href="plataforma.html#social">
+      <span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c0-3.3 2.7-5 6-5s6 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 6.5a3 3 0 0 1 0 5.8M18 19c0-2.4-.9-4-2.3-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <h3>Aspectos sociais e custos</h3>
+      <p>Os custos que não aparecem em planilha de equipamento, estágio por estágio: tempo de servidor, remuneração durante a formação, substituição de escala, retenção da equipe formada.</p>
+      <span class="go">Abrir <span class="arr">&rarr;</span></span>
+    </a>
+
+    <a class="app rv" style="--d:210ms;--c:var(--violet);--cs:var(--violet-s)" href="territorio.html">
+      <span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 3L3 5.5v15L9 18l6 3 6-2.5v-15L15 6 9 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 3v15M15 6v15" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
       <h3>Mapeamento territorial</h3>
-      <p>Território em três escalas, epidemiologia, rede nacional, regional e municipal, cálculo de módulos de apoio, cadastro territorial, treinamento integrado e internacionalização.</p>
-      <div class="go">Abrir &rarr;</div>
+      <p>Rede nacional, regional e municipal. Cálculo dinâmico de módulos de apoio, isócronas de cobertura, empresas, fazendas e rede veterinária como pontos de apoio.</p>
+      <span class="go">Abrir <span class="arr">&rarr;</span></span>
     </a>
-  </div>
 
-  <div class="apps so-membro" id="cartaoAdmin" style="margin-top:14px">
-    <a class="app" href="admin.html">
-      <div class="ic" style="background:var(--violet-s)">
-        <svg width="24" height="24" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="#6a5ad4" stroke-width="1.9"/><path d="M3 20c0-3.4 2.7-5.4 6-5.4s6 2 6 5.4" fill="none" stroke="#6a5ad4" stroke-width="1.9" stroke-linecap="round"/><path d="M17 11l1.8 1.8L22 9.6" fill="none" stroke="#6a5ad4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <a class="app rv" style="--d:260ms;--c:var(--teal);--cs:var(--teal-s)" href="plataforma.html">
+      <span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="3" width="8" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="15" width="8" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="11" width="8" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+      <h3>Plataforma completa</h3>
+      <p>Apresentação, níveis de engajamento, pontos críticos, participantes e vagas, orçamento por elemento, previsões e KPIs, sprints, licitações e captação de recursos.</p>
+      <span class="go">Abrir <span class="arr">&rarr;</span></span>
+    </a>
+
+    <a class="app rv" style="--d:310ms;--c:var(--rose);--cs:var(--rose-s)" href="plataforma.html#pessoas">
+      <span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19 8v6M22 11h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <h3>Vagas e colaboradores</h3>
+      <p>Catálogo de funções em aberto com requisitos, dedicação, vínculo e estágio de entrada. É por aqui que quem quer colaborar encontra onde entra.</p>
+      <span class="go">Ver vagas <span class="arr">&rarr;</span></span>
+    </a>
+
+    <a class="app livro rv" style="--d:360ms" href="plataforma.html#livro">
+      <span class="ic"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 4.5h6a3 3 0 0 1 3 3V20a2.5 2.5 0 0 0-2.5-2.5H4v-13z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M20 4.5h-6a3 3 0 0 0-3 3V20a2.5 2.5 0 0 1 2.5-2.5H20v-13z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+      <div>
+        <h3>Livro completo do projeto</h3>
+        <p>Quinze capítulos em PDF: base factual e fontes, níveis de interação, pontos críticos, funções, orçamento por elemento, modelo preditivo, indicadores, roadmap, linha do tempo estágio a estágio, as sete trilhas de formação, aspectos sociais e custos, licitações, captação e próximos passos. Aberto, sem senha e sem cadastro.</p>
+        <span class="go">Abrir e baixar em PDF <span class="arr">&rarr;</span></span>
       </div>
-      <h3>Membros</h3>
-      <p>Aprovar ou recusar pedidos de cadastro e definir quem é administrador.</p>
-      <div class="go">Abrir &rarr;</div>
     </a>
+
   </div>
 
-  <h2>Sobre os dados</h2>
-  <div class="card">
-    <p class="small" style="margin-top:0">As duas ferramentas trazem apenas números publicados, com fonte clicável: vigilância do Ministério da Saúde, Secretaria de Estado da Saúde de Goiás, IBGE e Organização Mundial da Saúde. Nenhum registro operacional vem preenchido.</p>
-    <p class="small" style="margin:10px 0 0">O que você digitar — custos, colaboradores, cadastro territorial, captação — fica no navegador de quem abre a página, em armazenamento local. Nada é enviado a servidor e nada é compartilhado entre usuários.</p>
-    <p class="muted" style="margin:10px 0 0">Para uso com dado de paciente ou dado pessoal de terceiros, é preciso servidor próprio, base legal e plano de proteção de dados aprovados.</p>
+  <h2 class="rv">Como ler este material</h2>
+  <div class="card rv">
+    <p class="small" style="margin:0 0 10px">Todo número vem de fonte oficial citada no próprio ponto em que aparece: Ministério da Saúde e SINAN para a epidemiologia brasileira, DGVS do Ministério de Saúde Pública e Bem-estar Social para a paraguaia, IBGE para o território, Organização Mundial da Saúde para o quadro global.</p>
+    <p class="small" style="margin:0">Nenhum registro operacional está preenchido, e isso é proposital: o piloto existe para produzir esse dado, não para supô-lo. Onde a carga horária de formação ou o dimensionamento de módulos aparecem, estão marcados como parâmetro de projeto — escolha de desenho, sujeita a troca quando houver dado local.</p>
   </div>
 
-  <h2>Documentação</h2>
-  <div class="card">
-    <p class="small" style="margin-top:0">O livro completo em PDF é gerado pela Plataforma de Projeto, na última aba, e inclui os valores que estiverem preenchidos no navegador:</p>
-    <ul>
-      <li>Base factual com fontes e níveis de interação</li>
-      <li>Pontos críticos e instrumentos administrativos</li>
-      <li>Funções, requisitos, vagas e colaboradores</li>
-      <li>Orçamento por elemento e modelo preditivo</li>
-      <li>Indicadores, roadmap e 24 sprints</li>
-      <li>Vias de licitação nos dois países e captação</li>
-    </ul>
-  </div>
-
-  <div class="foot">lab.m3d.pro · Laboratório de soro antiofídico e doenças tropicais em rede <span id="versao" class="muted"></span></div>
+  <div class="foot">lab.m3d.pro · Instituto binacional de soro antiveneno Brasil–Paraguai · Piloto em Uirapuru, Goiás · <span id="ver"></span></div>
 </div>
+
 <script>
-(function(){
-  "use strict";
-  var alvo=document.getElementById("acesso");
-  function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){
-    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-  fetch("api/estado").then(function(r){return r.ok?r.json():null;}).catch(function(){return null;})
-   .then(function(e){
-     var v=document.getElementById("versao");
-     if(v && e && e.versao) v.textContent="· v"+e.versao+(e.commit?" ("+e.commit+")":"");
-   });
-  fetch("api/eu").then(function(r){return r.ok?r.json():{papel:"visitante"};})
-   .catch(function(){return {papel:"visitante"};})
-   .then(function(eu){
-     if(!eu || eu.papel==="visitante"){
-       alvo.innerHTML='<i class="pt" style="background:#86a193"></i>Visitante'+
-         '<a href="entrar.html" class="forte">Entrar</a><a href="cadastro.html">Cadastrar</a>';
-       return;
-     }
-     var nome=(eu.nome||eu.email||"").split(" ")[0];
-     alvo.innerHTML='<i class="pt" style="background:#0f9d6e"></i><strong>'+esc(nome)+'</strong>'+
-       (eu.papel==="admin"?" · admin":" · membro")+'<button id="sair">Sair</button>';
-     if(eu.papel==="admin"){
-       var c=document.getElementById("cartaoAdmin"); if(c) c.style.display="grid";
-     }
-     document.getElementById("sair").onclick=function(){
-       fetch("api/sair",{method:"POST"}).catch(function(){}).then(function(){location.reload();});
-     };
-   });
-})();
+"use strict";
+/* entrada animada */
+const alvos = document.querySelectorAll(".rv");
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("on"); io.unobserve(e.target); } });
+  }, { rootMargin: "0px 0px -8% 0px" });
+  alvos.forEach(el => io.observe(el));
+} else {
+  alvos.forEach(el => el.classList.add("on"));
+}
+
+/* estado de sessão e versão */
+fetch("api/estado").then(r => r.ok ? r.json() : null).then(e => {
+  if (e && e.versao_longa) document.getElementById("ver").textContent = "versão " + e.versao_longa;
+}).catch(() => {});
+
+fetch("api/eu").then(r => r.ok ? r.json() : null).then(u => {
+  const el = document.getElementById("acesso");
+  if (!el) return;
+  if (u && u.email) {
+    el.innerHTML = '<span class="pt"></span><span>' + u.email.replace(/[<>&]/g, "") + "</span>" +
+      (u.papel === "admin" ? ' <a href="admin.html">Administração</a>' : "") +
+      ' <button id="sair">Sair</button>';
+    const b = document.getElementById("sair");
+    if (b) b.onclick = () => fetch("api/sair", { method: "POST" }).then(() => location.reload());
+  } else {
+    el.innerHTML = '<span class="muted">Leitura aberta</span> <a href="entrar.html">Entrar</a> <a class="forte" href="cadastro.html">Cadastrar como membro</a>';
+  }
+}).catch(() => {});
 </script>
 </body>
 </html>
