@@ -8,6 +8,25 @@ A numeração começa em 2.x porque as primeiras publicações já circularam
 identificadas como `labm3d/2.0` e `labm3d/2.1` no cabeçalho do servidor.
 Renumerar para 1.0 depois disso confundiria quem já viu aqueles números.
 
+## 2.2.1 — 24 de dezembro de 2026
+
+Destrava o primeiro acesso em servidor configurado por versão antiga.
+
+**Novo**
+- `deploy/acesso.sh`: um comando que atualiza, reaplica a configuração, abre o
+  acesso pelo IP enquanto o DNS não aponta, confere que o servidor responde e
+  imprime o endereço exato do primeiro acesso. Avisa quando a autenticação
+  básica do nginx está pedindo senha antes de a página carregar, e diz qual é
+  o usuário. Com `--criar-admin`, cria a conta ali mesmo, sem navegador.
+
+**Corrigido**
+- O servidor morria na subida quando o diretório de estado não aceitava
+  escrita — o caso de um unit gerado antes do módulo de contas, sem
+  `StateDirectory` nem `ReadWritePaths`, com o processo rodando sem
+  privilégio e `/var/lib` em leitura. Agora ele procura o primeiro diretório
+  gravável, segue funcionando e avisa no log, no `--diagnostico` e em
+  `/api/estado`. O primeiro acesso deixa de depender disso.
+
 ## 2.2.0 — 24 de dezembro de 2026
 
 Versionamento próprio e correções que destravaram a instalação no servidor.

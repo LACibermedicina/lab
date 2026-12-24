@@ -47,6 +47,34 @@ DADOS = os.environ.get("LAB_DADOS", "/var/lib/lab-m3d")
 HTTPS = os.environ.get("LAB_HTTPS", "0") == "1"
 
 ARQ_VERSAO = os.path.join(AQUI, "VERSION")
+
+
+def _escolher_dados(preferido):
+    """Primeiro diretório de estado que aceita escrita.
+
+    Um serviço configurado por uma versão antiga pode rodar sem permissão em
+    /var/lib. Em vez de morrer na subida, o servidor cai para a próxima opção
+    e avisa, para que o primeiro acesso nunca fique inacessível.
+    """
+    tentativas = []
+    for cand in (preferido, "/var/lib/lab-m3d", os.path.join(AQUI, "dados"),
+                 "/tmp/lab-m3d"):
+        if cand in tentativas:
+            continue
+        tentativas.append(cand)
+        try:
+            os.makedirs(cand, mode=0o700, exist_ok=True)
+            teste = os.path.join(cand, ".escrita")
+            with open(teste, "w") as f:
+                f.write("1")
+            os.remove(teste)
+            return cand, cand != preferido
+        except OSError:
+            continue
+    return preferido, True
+
+
+DADOS, DADOS_ALTERNATIVO = _escolher_dados(DADOS)
 ARQ_MEMBROS = os.path.join(DADOS, "membros.json")
 ARQ_SEGREDO = os.path.join(DADOS, "segredo")
 
@@ -395,7 +423,8 @@ class Handler(SimpleHTTPRequestHandler):
                                         "contas": len(ler_membros()),
                                         "versao": VERSAO,
                                         "commit": COMMIT,
-                                        "versao_longa": VERSAO_LONGA})
+                                        "versao_longa": VERSAO_LONGA,
+                                        "estado_alternativo": DADOS_ALTERNATIVO})
 
         if rota == "/api/eu":
             eu = self.quem()
@@ -530,7 +559,10 @@ def cmd_diagnostico():
     print("\ndiagnóstico do lab.m3d.pro\n")
     print("versão do servidor:  %s" % VERSAO_LONGA)
     ok &= linha("pasta servida", RAIZ, os.path.isdir(RAIZ))
-    ok &= linha("diretório de estado", DADOS, os.path.isdir(DADOS) or True)
+    ok &= linha("diretório de estado", DADOS, not DADOS_ALTERNATIVO)
+    if DADOS_ALTERNATIVO:
+        print("      o diretório preferido não aceita escrita; este é um substituto.")
+        print("      corrija com: sudo bash /opt/lab-m3d/deploy/atualizar.sh")
 
     try:
         _garantir_dir()
@@ -609,6 +641,10 @@ def main():
 
     httpd = ThreadingHTTPServer((HOST, PORTA), partial(Handler, directory=RAIZ))
     httpd.daemon_threads = True
+    if DADOS_ALTERNATIVO:
+        print("AVISO: o diretorio de estado preferido nao aceita escrita.", flush=True)
+        print("       usando %s. O cadastro sobrevive a reinicio, mas pode se" % DADOS, flush=True)
+        print("       perder numa atualizacao. Rode: sudo bash deploy/atualizar.sh", flush=True)
     n = len(ler_membros())
     print("lab.m3d.pro %s servindo %s em http://%s:%d (%d cadastro(s))"
           % (VERSAO_LONGA, RAIZ, HOST, PORTA, n), flush=True)

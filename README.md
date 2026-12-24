@@ -106,6 +106,26 @@ Dá para passar direto: `--criar-admin voce@m3d.pro suaSenhaLonga`. Sem a senha,
 uma é gerada e mostrada uma única vez. Esse mesmo comando recupera o acesso se
 a senha do admin se perder.
 
+### Não consigo entrar
+
+Um comando resolve, e diz por onde entrar:
+
+```bash
+sudo bash /opt/lab-m3d/deploy/acesso.sh
+```
+
+Ele atualiza, reaplica a configuração inteira, abre o acesso pelo IP enquanto
+o DNS não aponta, confere que o servidor responde e imprime o endereço exato.
+Se a autenticação básica do nginx estiver ligada, ele avisa — essa senha é
+pedida pelo navegador **antes** de a página carregar, e é uma causa comum de
+"não consigo entrar".
+
+Para criar o administrador sem abrir navegador nenhum:
+
+```bash
+sudo bash /opt/lab-m3d/deploy/acesso.sh --criar-admin seu@email
+```
+
 ### Diagnóstico
 
 Se o login não funcionar, rode no servidor:
@@ -270,6 +290,7 @@ serve.py            servidor e cadastro de membros, só biblioteca padrão do Py
 VERSION             número da versão, fonte única
 CHANGELOG.md        histórico de versões
 deploy/
+  acesso.sh         conserta o acesso e diz por onde entrar
   bootstrap.sh      instalação em um comando, direto do GitHub
   instalar.sh       instalação autoconfigurável
   atualizar.sh      git pull e restart
