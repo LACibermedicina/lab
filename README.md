@@ -167,7 +167,21 @@ Do próprio servidor:
 sudo bash /opt/lab-m3d/deploy/atualizar.sh
 ```
 
-Ele faz `git fetch` e `reset --hard` na `main`, e reinicia o serviço.
+Ele busca a `main`, reaplica toda a configuração — unit do systemd, nginx,
+firewall — preservando porta, domínio e senha, reinicia o serviço e roda o
+diagnóstico. Isso importa quando a versão instalada é antiga: o serviço de
+antes pode não ter o diretório de estado que o módulo de contas precisa, e só
+atualizar os arquivos não bastaria.
+
+Argumentos que não sejam um nome válido de branch são ignorados com aviso, em
+vez de virarem um `git fetch` de uma referência inexistente.
+
+**Cole uma linha por vez.** Terminais que juntam linhas coladas transformam dois
+comandos em um só. Para encadear, use `&&`:
+
+```bash
+sudo bash /opt/lab-m3d/deploy/atualizar.sh && sudo python3 /opt/lab-m3d/serve.py --diagnostico
+```
 
 ### Publicação automática a cada push
 

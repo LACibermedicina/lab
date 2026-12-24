@@ -43,10 +43,15 @@ while [[ $# -gt 0 ]]; do
     --sem-nginx) USAR_NGINX=0; shift ;;
     --local)     LOCAL=1;      shift ;;
     --ref)       REF="$2";     shift 2 ;;
+    --)          shift; break ;;
     -h|--help)   sed -n '2,28p' "$0"; exit 0 ;;
     *) echo "opção desconhecida: $1" >&2; exit 1 ;;
   esac
 done
+
+if [[ ! "$REF" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+  echo "nome de branch ou tag inválido: $REF" >&2; exit 1
+fi
 
 ALVO=/opt/lab-m3d
 SERVICO=lab-m3d
@@ -95,13 +100,22 @@ for fam, addr in ((socket.AF_INET, ("0.0.0.0", p)), (socket.AF_INET, ("127.0.0.1
 sys.exit(0)
 PY
 }
+
+UNIT="/etc/systemd/system/${SERVICO}.service"
 if [[ -n "$PORTA" ]]; then
   [[ "$PORTA" -gt 1000 ]] || { echo "a porta precisa ser maior que 1000" >&2; exit 1; }
-  if ! livre "$PORTA"; then aviso "porta $PORTA ocupada, procurando a próxima"; fi
+  while ! livre "$PORTA"; do
+    aviso "porta $PORTA ocupada, tentando a próxima"
+    PORTA=$((PORTA+1)); [[ $PORTA -lt 65535 ]] || { echo "sem porta livre" >&2; exit 1; }
+  done
+elif [[ -f "$UNIT" ]] && grep -q '^Environment=LAB_PORT=' "$UNIT"; then
+  # reinstalação: mantém a porta que já está valendo, mesmo com o serviço no ar
+  PORTA="$(sed -n 's/^Environment=LAB_PORT=//p' "$UNIT" | head -1)"
+  passo "Reaproveitando a porta já configurada: $PORTA"
 else
   PORTA=8099
+  while ! livre "$PORTA"; do PORTA=$((PORTA+1)); [[ $PORTA -lt 65535 ]] || { echo "sem porta livre" >&2; exit 1; }; done
 fi
-while ! livre "$PORTA"; do PORTA=$((PORTA+1)); [[ $PORTA -lt 65535 ]] || { echo "sem porta livre" >&2; exit 1; }; done
 passo "Porta interna: $PORTA"
 
 # o serviço só escuta fora se não houver proxy na frente
@@ -111,12 +125,18 @@ if [[ $USAR_NGINX -eq 1 ]]; then BIND=127.0.0.1; else BIND=0.0.0.0; fi
 passo "Publicando em $ALVO"
 id -u "$USUARIO" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$USUARIO"
 
-if [[ $LOCAL -eq 1 ]]; then
+if [[ $LOCAL -eq 1 && "$ORIGEM" == "$ALVO" ]]; then
+  # reinstalação sobre o próprio destino: os arquivos já estão no lugar.
+  # copiar aqui apagaria a pasta antes de lê-la.
+  echo "    arquivos já em $ALVO, nada a copiar"
+elif [[ $LOCAL -eq 1 ]]; then
   echo "    copiando o checkout local $ORIGEM"
   mkdir -p "$ALVO"
-  rm -rf "$ALVO/public"
+  rm -rf "$ALVO/public" "$ALVO/deploy"
   cp -R "$ORIGEM/public" "$ALVO/public"
+  cp -R "$ORIGEM/deploy" "$ALVO/deploy"
   cp "$ORIGEM/serve.py" "$ALVO/serve.py"
+  [[ -f "$ORIGEM/README.md" ]] && cp "$ORIGEM/README.md" "$ALVO/README.md"
 elif [[ -d "$ALVO/.git" ]]; then
   echo "    atualizando o clone existente para $REF"
   git -C "$ALVO" remote set-url origin "$REPO"
@@ -129,7 +149,9 @@ else
   git clone --depth 1 --branch "$REF" "$REPO" "$ALVO"
 fi
 
-[[ -f "$ALVO/serve.py" && -d "$ALVO/public" ]] || { echo "conteudo incompleto em $ALVO" >&2; exit 1; }
+for obrigatorio in "$ALVO/serve.py" "$ALVO/public/index.html" "$ALVO/public/inicio.html" "$ALVO/deploy/atualizar.sh"; do
+  [[ -e "$obrigatorio" ]] || { echo "conteudo incompleto: falta $obrigatorio" >&2; exit 1; }
+done
 chown -R root:root "$ALVO"; chmod -R a+rX "$ALVO"
 echo "    $(find "$ALVO/public" -type f | wc -l) arquivo(s) publicados"
 
@@ -263,7 +285,11 @@ fi
 
 # ----------------------------------------------------------------- 9. TLS
 TEM_TLS=0
-if [[ $USAR_NGINX -eq 1 && $USAR_TLS -eq 1 && $DNS_OK -eq 1 ]]; then
+if [[ $USAR_NGINX -eq 1 && -d "/etc/letsencrypt/live/${DOMINIO}" ]]; then
+  passo "Certificado de ${DOMINIO} já existe; mantendo"
+  TEM_TLS=1
+  systemctl enable --quiet certbot.timer 2>/dev/null || true
+elif [[ $USAR_NGINX -eq 1 && $USAR_TLS -eq 1 && $DNS_OK -eq 1 ]]; then
   passo "Emitindo certificado TLS"
   command -v certbot >/dev/null || apt-get install -y -qq certbot python3-certbot-nginx
   if [[ -n "$EMAIL" ]]; then
