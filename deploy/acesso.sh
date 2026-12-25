@@ -80,6 +80,47 @@ if [[ -z "$ESTADO" ]]; then
   exit 1
 fi
 echo "    $ESTADO"
+
+# ---- 502: o nginx aponta para a porta onde o serviço realmente está? ----
+# Causa clássica aqui: uma reinstalação subiu o serviço noutra porta e o vhost
+# ficou apontando para a antiga. O nginx responde, o serviço responde, e mesmo
+# assim o visitante vê 502.
+VHOSTS=""
+for d in /etc/nginx/sites-enabled /etc/nginx/conf.d; do
+  [[ -d "$d" ]] || continue
+  while IFS= read -r f; do VHOSTS="${VHOSTS}${f}"$'\n'; done < <(
+    grep -rlE "proxy_pass[[:space:]]+https?://(127\.0\.0\.1|localhost)" "$d" 2>/dev/null || true)
+done
+
+DESENCONTRO=0
+while IFS= read -r vh; do
+  [[ -n "$vh" ]] || continue
+  grep -q "lab" "$vh" 2>/dev/null || continue
+  ALVOS="$(sed -nE 's#.*proxy_pass[[:space:]]+https?://(127\.0\.0\.1|localhost):([0-9]+).*#\2#p' "$vh" | sort -u || true)"
+  for pa in $ALVOS; do
+    if [[ "$pa" != "$PORTA" ]]; then
+      DESENCONTRO=1
+      a "o nginx em $(basename "$vh") envia para a porta $pa, mas o serviço está na $PORTA"
+      if [[ "$vh" == *lab-m3d* ]]; then
+        sed -i -E "s#(proxy_pass[[:space:]]+https?://(127\.0\.0\.1|localhost)):[0-9]+#\1:${PORTA}#g" "$vh"
+        echo "    corrigido para $PORTA"
+      else
+        echo "    esse arquivo não é do instalador, então não vou editá-lo."
+        echo "    Troque $pa por $PORTA nele e recarregue o nginx."
+      fi
+    fi
+  done
+done <<< "$VHOSTS"
+
+if [[ $DESENCONTRO -eq 1 ]]; then
+  if nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx && echo "    nginx recarregado"
+  else
+    x "a configuração do nginx ficou inválida; nada foi recarregado:"
+    nginx -t 2>&1 | sed 's/^/      /' >&2
+  fi
+fi
+
 CONTAS="$(printf '%s' "$ESTADO" | sed -n 's/.*"contas": *\([0-9]*\).*/\1/p')"
 CONTAS="${CONTAS:-0}"
 

@@ -8,6 +8,19 @@ A numeração começa em 2.x porque as primeiras publicações já circularam
 identificadas como `labm3d/2.0` e `labm3d/2.1` no cabeçalho do servidor.
 Renumerar para 1.0 depois disso confundiria quem já viu aqueles números.
 
+## 2.5.1 — 25 de dezembro de 2026
+
+Conserta o 502 por desencontro de porta.
+
+**Corrigido**
+- `deploy/acesso.sh` passa a comparar a porta para onde o nginx envia com a
+  porta em que o serviço realmente está, e corrige o vhost quando divergem.
+  É a causa clássica de 502 aqui: uma reinstalação subiu o serviço noutra
+  porta e o vhost ficou apontando para a antiga — nginx de pé, serviço de pé,
+  e mesmo assim o visitante vê 502. Um arquivo de configuração que não foi
+  escrito pelo instalador não é editado: o script diz qual linha trocar.
+  A recarga do nginx só acontece se `nginx -t` passar.
+
 ## 2.5.0 — 25 de dezembro de 2026
 
 Firebase Authentication como alternativa ao fluxo direto.
