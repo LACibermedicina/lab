@@ -48,10 +48,27 @@ if [[ "$BASE" != https://* ]]; then
   a "esse endereço não é https. Os botões não vão funcionar até que seja."
 fi
 
-v "Google"
-echo "  Console → APIs e serviços → Credenciais → ID do cliente OAuth (aplicativo da Web)."
-echo "  URI de redirecionamento autorizado, exatamente:"
-echo "      ${BASE}/api/oauth/google/retorno"
+v "Firebase  (opcional, e recomendado se você já usa Firebase)"
+echo "  Com Firebase configurado, ele conduz o login e as duas chaves abaixo"
+echo "  substituem as do Google e da Apple — que podem ficar em branco."
+echo "  Console do Firebase → Configurações do projeto → Seus aplicativos (Web)."
+echo "  Em Authentication → Settings → Authorized domains, acrescente:"
+echo "      ${BASE#https://}"
+echo
+FBPROJ="$(pergunta LAB_FIREBASE_PROJECT 'Project ID' "$(atual LAB_FIREBASE_PROJECT)")"
+FBKEY="$(pergunta LAB_FIREBASE_APIKEY 'Web API Key' "$(atual LAB_FIREBASE_APIKEY)")"
+FBAPP="$(pergunta LAB_FIREBASE_APPID 'App ID' "$(atual LAB_FIREBASE_APPID)")"
+FBSEND="$(pergunta LAB_FIREBASE_SENDER 'Messaging Sender ID' "$(atual LAB_FIREBASE_SENDER)")"
+
+if [[ -n "$FBPROJ" && -n "$FBKEY" ]]; then
+  echo
+  echo "  Firebase configurado: ele vai conduzir o login."
+  echo "  Pode deixar Google e Apple em branco abaixo."
+fi
+
+v "Google  (só se NÃO for usar Firebase)"
+echo "  Console → APIs e serviços → Credenciais → ID do cliente OAuth."
+echo "  URI de redirecionamento: ${BASE}/api/oauth/google/retorno"
 echo
 GID="$(pergunta LAB_GOOGLE_ID 'ID do cliente' "$(atual LAB_GOOGLE_ID)")"
 GSEC="$(pergunta LAB_GOOGLE_SECRET 'Chave secreta do cliente' "$(atual LAB_GOOGLE_SECRET)")"
@@ -73,6 +90,10 @@ umask 077
   [[ -n "$GSEC" ]] && echo "LAB_GOOGLE_SECRET=${GSEC}"
   [[ -n "$AID"  ]] && echo "LAB_APPLE_ID=${AID}"
   [[ -n "$ASEC" ]] && echo "LAB_APPLE_SECRET=${ASEC}"
+  [[ -n "$FBPROJ" ]] && echo "LAB_FIREBASE_PROJECT=${FBPROJ}"
+  [[ -n "$FBKEY"  ]] && echo "LAB_FIREBASE_APIKEY=${FBKEY}"
+  [[ -n "$FBAPP"  ]] && echo "LAB_FIREBASE_APPID=${FBAPP}"
+  [[ -n "$FBSEND" ]] && echo "LAB_FIREBASE_SENDER=${FBSEND}"
 } > "$ENV"
 chmod 600 "$ENV"; chown root:root "$ENV"
 
@@ -89,7 +110,14 @@ RESP="$(curl -s --max-time 8 "http://127.0.0.1:${PORTA}/api/oauth/provedores" ||
 
 echo
 echo "================================================================"
-if [[ "$RESP" == *'"google"'* || "$RESP" == *'"apple"'* ]]; then
+if [[ "$RESP" == *'"firebase"'* ]]; then
+  echo " Login pelo Firebase, com Google e Apple."
+  echo
+  echo " Confirme que este domínio está em Authentication → Settings →"
+  echo " Authorized domains:  ${BASE#https://}"
+  echo
+  echo " Teste abrindo ${BASE}/entrar.html"
+elif [[ "$RESP" == *'"google"'* || "$RESP" == *'"apple"'* ]]; then
   echo " Provedores ativos no servidor:"
   [[ "$RESP" == *'"google"'* ]] && echo "   · Google"
   [[ "$RESP" == *'"apple"'*  ]] && echo "   · Apple"

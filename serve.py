@@ -362,6 +362,10 @@ def trocar_codigo(p, codigo):
     return email, nome
 
 
+def NOME_PROV(p):
+    return PROVEDORES[p]["nome"] if p in PROVEDORES else "Firebase"
+
+
 def entrar_por_provedor(p, email, nome):
     """Devolve (cookie, destino). Cria conta pendente se ainda não existir."""
     membros = ler_membros()
@@ -377,7 +381,7 @@ def entrar_por_provedor(p, email, nome):
 
     if em_instalacao():                     # primeiro acesso: vira o admin
         membros[email] = {"nome": nome or email.split("@")[0], "organizacao": "",
-                          "motivo": f"Primeiro acesso via {PROVEDORES[p]['nome']}",
+                          "motivo": f"Primeiro acesso via {NOME_PROV(p)}",
                           "papel": "admin", "status": "aprovado", "senha": "",
                           "provedor": p, "criado": int(time.time())}
         gravar_membros(membros)
@@ -385,12 +389,80 @@ def entrar_por_provedor(p, email, nome):
         return assinar(email), "/index.html"
 
     membros[email] = {"nome": nome or email.split("@")[0], "organizacao": "",
-                      "motivo": f"Cadastro via {PROVEDORES[p]['nome']}",
+                      "motivo": f"Cadastro via {NOME_PROV(p)}",
                       "papel": "membro", "status": "pendente", "senha": "",
                       "provedor": p, "criado": int(time.time())}
     gravar_membros(membros)
     print(f"[oauth {p}: {email} cadastrado, aguardando aprovação", flush=True)
     return None, "/entrar.html?aviso=cadastrado"
+
+
+# ------------------------------------------------------------------
+# FIREBASE AUTHENTICATION (alternativa ao fluxo de código acima)
+# ------------------------------------------------------------------
+# O navegador faz o login pelo SDK do Firebase e manda o idToken para cá.
+# A verificação é delegada ao próprio Google, pelo accounts:lookup: um token
+# inválido, expirado ou de outro projeto é recusado por ele. A via documentada
+# é o Admin SDK, que exigiria biblioteca de criptografia no servidor; esta
+# troca o custo dessa dependência por uma chamada de rede a cada entrada.
+
+FB = {
+    "projectId":  os.environ.get("LAB_FIREBASE_PROJECT", "").strip(),
+    "apiKey":     os.environ.get("LAB_FIREBASE_APIKEY", "").strip(),
+    "authDomain": os.environ.get("LAB_FIREBASE_AUTHDOMAIN", "").strip(),
+    "appId":      os.environ.get("LAB_FIREBASE_APPID", "").strip(),
+    "messagingSenderId": os.environ.get("LAB_FIREBASE_SENDER", "").strip(),
+}
+LOOKUP = "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="
+
+
+def firebase_ativo():
+    return bool(FB["projectId"] and FB["apiKey"])
+
+
+def firebase_config():
+    """Configuração do cliente. Todos esses valores são públicos por desenho:
+    o que protege o projeto são os domínios autorizados e as regras, não o segredo
+    desta chave."""
+    c = dict(FB)
+    if not c["authDomain"]:
+        c["authDomain"] = f"{c['projectId']}.firebaseapp.com"
+    return c
+
+
+def conferir_firebase(id_token):
+    """Devolve (email, nome) ou (None, motivo)."""
+    if not firebase_ativo():
+        return None, "O Firebase não está configurado neste servidor."
+    if not id_token or len(id_token) > 8000:
+        return None, "Token ausente ou grande demais."
+    corpo = json.dumps({"idToken": id_token}).encode()
+    req = urllib.request.Request(LOOKUP + urllib.parse.quote(FB["apiKey"]),
+                                 data=corpo, method="POST", headers={
+                                     "Content-Type": "application/json",
+                                     "User-Agent": "lab.m3d.pro"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            resp = json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        detalhe = e.read().decode(errors="replace")[:160]
+        print(f"[oauth firebase] token recusado ({e.code}) {detalhe}", flush=True)
+        return None, "O Firebase recusou esse acesso."
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        print(f"[oauth firebase] falha de rede: {e}", flush=True)
+        return None, "Não consegui falar com o Firebase."
+
+    users = resp.get("users") or []
+    if not users:
+        return None, "O Firebase não reconheceu o acesso."
+    u = users[0]
+    email = (u.get("email") or "").strip().lower()
+    if not email:
+        return None, "Essa conta não tem e-mail."
+    if not u.get("emailVerified"):
+        return None, "O e-mail dessa conta não está verificado."
+    return email, (u.get("displayName") or "").strip()
+
 
 class Handler(SimpleHTTPRequestHandler):
     server_version = "labm3d/" + VERSAO
@@ -535,6 +607,21 @@ class Handler(SimpleHTTPRequestHandler):
             return self.oauth_retorno(rota.split("/")[3],
                                       urllib.parse.parse_qs(bruto))
 
+
+        if rota == "/api/oauth/firebase":
+            if limitado(self.ip_cliente()):
+                return self.json_resp(429, {"erro": "Muitas tentativas. Espere cinco minutos."})
+            d = self.ler_json() or {}
+            email, nome = conferir_firebase(d.get("idToken") or "")
+            if not email:
+                marcar_falha(self.ip_cliente())
+                return self.json_resp(401, {"erro": nome})
+            token, destino = entrar_por_provedor("firebase", email, nome)
+            if not token:
+                return self.json_resp(200, {"ok": False, "destino": destino})
+            return self.json_resp(200, {"ok": True, "email": email, "destino": destino},
+                                  cookie=self.cookie_sessao(token))
+
         if rota == "/api/entrar":
             if limitado(ip):
                 return self.json_resp(429, {"erro": "Muitas tentativas. Espere cinco minutos."})
@@ -634,7 +721,12 @@ class Handler(SimpleHTTPRequestHandler):
 
 
         if rota == "/api/oauth/provedores":
-            return self.json_resp(200, {"provedores": [
+            if firebase_ativo():
+                return self.json_resp(200, {"modo": "firebase",
+                                            "firebase": firebase_config(),
+                                            "provedores": [{"id": "google", "nome": "Google"},
+                                                           {"id": "apple", "nome": "Apple"}]})
+            return self.json_resp(200, {"modo": "direto", "provedores": [
                 {"id": p, "nome": PROVEDORES[p]["nome"]} for p in provedores_ativos()]})
 
         if rota.startswith("/api/oauth/") and rota.endswith("/retorno"):

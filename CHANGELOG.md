@@ -8,6 +8,25 @@ A numeração começa em 2.x porque as primeiras publicações já circularam
 identificadas como `labm3d/2.0` e `labm3d/2.1` no cabeçalho do servidor.
 Renumerar para 1.0 depois disso confundiria quem já viu aqueles números.
 
+## 2.5.0 — 25 de dezembro de 2026
+
+Firebase Authentication como alternativa ao fluxo direto.
+
+**Novo**
+- Login pelo **Firebase Authentication**. O navegador autentica pelo SDK e
+  manda o `idToken`; o servidor delega a verificação ao Google pelo
+  `accounts:lookup`, sem precisar de biblioteca de criptografia. Recusa token
+  inválido, expirado, de outro projeto ou com e-mail não verificado.
+- `GET /api/oauth/provedores` passa a informar o modo, `firebase` ou `direto`,
+  e a configuração pública do cliente quando for Firebase.
+- `deploy/credenciais.sh` pergunta também os quatro valores do Firebase.
+
+**Alterado**
+- Os botões de Google e Apple são os mesmos nos dois modos: muda apenas o que
+  acontece ao clicar. Com Firebase configurado, ele assume; sem ele, vale o
+  fluxo direto. Se o SDK não carregar, a página avisa e os botões voltam a
+  apontar para o fluxo direto.
+
 ## 2.4.1 — 25 de dezembro de 2026
 
 Suporte a proxy reverso externo.

@@ -164,14 +164,75 @@
   });
 })();
 
-/* mostra os botões só se o servidor tiver as credenciais */
+/* Os botões só aparecem com credenciais no servidor. Dois modos: "direto"
+   (o próprio servidor conduz o OAuth) e "firebase" (o SDK conduz e manda o
+   idToken para cá). Os botões são os mesmos; muda só o que acontece ao clicar. */
 fetch("api/oauth/provedores").then(r=>r.ok?r.json():null).then(d=>{
   if(!d || !d.provedores || !d.provedores.length) return;
   const el = document.getElementById("prov"); if(!el) return;
   const tem = p => d.provedores.some(x=>x.id===p);
-  el.querySelectorAll("a").forEach(a=>{ if(!tem(a.getAttribute("href").split("/").pop())) a.remove(); });
+  el.querySelectorAll("a").forEach(a=>{
+    if(!tem(a.getAttribute("href").split("/").pop())) a.remove();
+  });
   el.hidden = false;
+  if(d.modo === "firebase" && d.firebase) ligarFirebase(d.firebase, el);
 }).catch(()=>{});
+
+function mostraErro(texto){
+  const d = document.createElement("div");
+  d.className = "aviso erro"; d.setAttribute("role","alert"); d.textContent = texto;
+  const p = document.getElementById("prov");
+  if(p && p.parentNode) p.parentNode.insertBefore(d, p); else document.body.prepend(d);
+}
+
+async function ligarFirebase(cfg, el){
+  let app, auth, Google, Apple, popup;
+  try {
+    const base = "https://www.gstatic.com/firebasejs/10.14.1/";
+    const a = await import(base + "firebase-app.js");
+    const u = await import(base + "firebase-auth.js");
+    app = a.initializeApp(cfg);
+    auth = u.getAuth(app);
+    auth.useDeviceLanguage();
+    Google = u.GoogleAuthProvider; Apple = u.OAuthProvider; popup = u.signInWithPopup;
+  } catch(e){
+    mostraErro("Não consegui carregar o Firebase. Verifique sua conexão.");
+    return;
+  }
+
+  el.querySelectorAll("a").forEach(a=>{
+    const qual = a.getAttribute("href").split("/").pop();
+    const botao = a.querySelector("button");
+    a.removeAttribute("href");
+    a.style.cursor = "pointer";
+    a.addEventListener("click", async ev => {
+      ev.preventDefault();
+      if(botao){ botao.disabled = true; botao.style.opacity = ".6"; }
+      try {
+        const prov = qual === "apple" ? new Apple("apple.com") : new Google();
+        if(qual === "apple") prov.addScope("email");
+        const cred = await popup(auth, prov);
+        const idToken = await cred.user.getIdToken();
+        const r = await fetch("api/oauth/firebase", {
+          method: "POST", headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({ idToken })
+        });
+        const j = await r.json().catch(()=>({}));
+        if(r.ok && j.ok) { location.href = j.destino || "./"; return; }
+        if(r.ok && j.destino) { location.href = j.destino; return; }
+        mostraErro(j.erro || "Não consegui concluir a entrada.");
+      } catch(e){
+        const c = (e && e.code) || "";
+        if(c.indexOf("popup-closed") < 0 && c.indexOf("cancelled-popup") < 0)
+          mostraErro(c === "auth/unauthorized-domain"
+            ? "Este endereço não está autorizado no Firebase. Acrescente-o em Authentication, Settings, Authorized domains."
+            : "Não consegui entrar pelo provedor.");
+      } finally {
+        if(botao){ botao.disabled = false; botao.style.opacity = ""; }
+      }
+    });
+  });
+}
 
 /* recados vindos do retorno do provedor */
 (function(){

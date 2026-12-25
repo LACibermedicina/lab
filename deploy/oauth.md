@@ -142,3 +142,62 @@ erros de uma pessoa barrariam as outras.
 
 O `LAB_BASE` continua sendo `https://lab.m3d.pro`, porque é o endereço que o
 navegador usa e o que o Google precisa ver no retorno.
+
+---
+
+# Opção B: Firebase Authentication
+
+Se você já usa Firebase em outro projeto seu, esta via é mais simples e
+compartilha a mesma base de contas.
+
+## O que muda
+
+O navegador faz o login pelo SDK do Firebase, numa janela do próprio Google, e
+manda o `idToken` resultante para o servidor. A verificação é delegada ao
+Google pelo `accounts:lookup`: token inválido, expirado ou de outro projeto é
+recusado por ele. O servidor continua sem precisar de biblioteca de
+criptografia.
+
+Os botões na tela são **os mesmos**. Muda só o que acontece ao clicar: com
+Firebase configurado, ele assume; sem ele, vale o fluxo direto da Opção A.
+
+## O que o Firebase resolve e o que não resolve
+
+| | |
+|---|---|
+| **Resolve** | O `redirect_uri` passa a ser do Firebase, não do seu domínio. Uma base de contas só, se você já usa Firebase. Outros provedores depois (Microsoft, GitHub, telefone) sem mexer no servidor. |
+| **Não resolve** | A Apple continua exigindo o programa pago. O domínio ainda precisa existir em DNS e estar em *Authorized domains*. |
+
+## Passo a passo
+
+1. No console do Firebase, **Authentication → Sign-in method**, habilite
+   **Google**. Habilite **Apple** se tiver conta de desenvolvedor.
+2. Em **Authentication → Settings → Authorized domains**, acrescente
+   `lab.m3d.pro`. Sem isso o login falha com `auth/unauthorized-domain`.
+3. Em **Configurações do projeto → Seus aplicativos**, crie um app **Web** se
+   ainda não houver, e copie `projectId`, `apiKey`, `appId` e
+   `messagingSenderId`.
+4. No servidor:
+
+```
+sudo bash /opt/lab-m3d/deploy/credenciais.sh
+```
+
+Responda o bloco do Firebase e deixe Google e Apple em branco.
+
+Esses quatro valores são públicos por desenho — vão no HTML de qualquer
+aplicativo web do Firebase. O que protege o projeto são os domínios
+autorizados e as regras, não o sigilo da `apiKey`.
+
+## Como fica o acesso
+
+Igual à Opção A: primeira conta do servidor vira administrador, e-mail já
+aprovado entra direto, e-mail novo fica pendente de aprovação, e-mail não
+verificado é recusado. O vínculo continua sendo pelo e-mail, então quem
+entrava com senha pode passar a entrar pelo Firebase sem perder a conta.
+
+| O que aparece | O que é |
+|---|---|
+| `auth/unauthorized-domain` | Falta o domínio em *Authorized domains*. |
+| "Não consegui carregar o Firebase" | O navegador não alcançou `gstatic.com`. |
+| "O Firebase recusou esse acesso" | Token inválido ou de outro projeto. Veja `journalctl -u lab-m3d`. |
