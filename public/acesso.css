@@ -98,3 +98,12 @@ h1{font-size:26px;line-height:1.2;margin:0 0 7px;letter-spacing:-.8px;font-weigh
   .p{display:none}
   .cena svg *{animation:none!important}
 }
+
+/* ---- entrar com Google ou Apple ---- */
+.prov{display:flex;flex-direction:column;gap:9px;margin:0 0 4px}
+.btn.prov-b{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;
+  color:#1f2937;border:1px solid #d6e2db;font-weight:600}
+.btn.prov-b:hover{border-color:#0f9d6e;background:#f7fcfa}
+.btn.prov-b.apple{background:#000;color:#fff;border-color:#000}
+.btn.prov-b.apple:hover{background:#1a1a1a;border-color:#1a1a1a}
+.btn.prov-b svg{flex-shrink:0}

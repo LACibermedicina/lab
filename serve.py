@@ -25,6 +25,7 @@ Linha de comando:
 """
 
 import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -232,6 +233,161 @@ def marcar_falha(ip):
 
 
 # ------------------------------------------------------------ handler
+
+# ============================================================
+# LOGIN COM GOOGLE E APPLE (OpenID Connect, fluxo de código)
+# ============================================================
+# Nada aqui funciona sem credenciais, e as credenciais só podem ser criadas
+# por quem é dono do domínio. As variáveis de ambiente esperadas estão em
+# deploy/oauth.md. Sem elas, o servidor simplesmente não oferece os botões.
+
+import urllib.parse
+import urllib.request
+
+PROVEDORES = {
+    "google": {
+        "nome": "Google",
+        "autorizar": "https://accounts.google.com/o/oauth2/v2/auth",
+        "token": "https://oauth2.googleapis.com/token",
+        "escopo": "openid email profile",
+        "id": os.environ.get("LAB_GOOGLE_ID", "").strip(),
+        "segredo": os.environ.get("LAB_GOOGLE_SECRET", "").strip(),
+        "form_post": False,
+    },
+    "apple": {
+        "nome": "Apple",
+        "autorizar": "https://appleid.apple.com/auth/authorize",
+        "token": "https://appleid.apple.com/auth/token",
+        "escopo": "email",
+        "id": os.environ.get("LAB_APPLE_ID", "").strip(),
+        "segredo": os.environ.get("LAB_APPLE_SECRET", "").strip(),
+        "form_post": True,   # a Apple devolve por POST, não por GET
+    },
+}
+
+BASE_PUBLICA = os.environ.get("LAB_BASE", "").strip().rstrip("/")
+
+
+def provedor_ativo(p):
+    c = PROVEDORES.get(p)
+    return bool(c and c["id"] and c["segredo"] and BASE_PUBLICA)
+
+
+def provedores_ativos():
+    return [p for p in PROVEDORES if provedor_ativo(p)]
+
+
+def _redirect_uri(p):
+    return f"{BASE_PUBLICA}/api/oauth/{p}/retorno"
+
+
+def assinar_estado(p, nonce):
+    """Estado assinado: amarra o retorno a este servidor e a esta tentativa."""
+    bruto = f"{p}:{nonce}:{int(time.time())}"
+    mac = hmac.new(segredo(), bruto.encode(), hashlib.sha256).hexdigest()[:32]
+    return base64.urlsafe_b64encode(f"{bruto}:{mac}".encode()).decode().rstrip("=")
+
+
+def conferir_estado(estado, p):
+    try:
+        cru = base64.urlsafe_b64decode(estado + "=" * (-len(estado) % 4)).decode()
+        prov, nonce, ts, mac = cru.rsplit(":", 3)
+    except (ValueError, UnicodeDecodeError, binascii.Error):
+        return None
+    bruto = f"{prov}:{nonce}:{ts}"
+    esperado = hmac.new(segredo(), bruto.encode(), hashlib.sha256).hexdigest()[:32]
+    if not hmac.compare_digest(mac, esperado):
+        return None
+    if prov != p:
+        return None
+    if time.time() - int(ts) > 900:        # quinze minutos
+        return None
+    return nonce
+
+
+def _claims(id_token):
+    """Lê o corpo do id_token.
+
+    A assinatura não é verificada aqui porque o token não veio pelo navegador:
+    veio do endpoint do provedor, por TLS, numa conexão que este servidor abriu
+    e autenticou com o próprio segredo. É a dispensa prevista na especificação
+    do OpenID Connect para o fluxo de código.
+    """
+    try:
+        corpo = id_token.split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(corpo + "=" * (-len(corpo) % 4)))
+    except (ValueError, IndexError, UnicodeDecodeError, binascii.Error):
+        return {}
+
+
+def trocar_codigo(p, codigo):
+    """Troca o código por um id_token. Devolve (email, nome) ou (None, motivo)."""
+    c = PROVEDORES[p]
+    dados = urllib.parse.urlencode({
+        "code": codigo,
+        "client_id": c["id"],
+        "client_secret": c["segredo"],
+        "redirect_uri": _redirect_uri(p),
+        "grant_type": "authorization_code",
+    }).encode()
+    req = urllib.request.Request(c["token"], data=dados, method="POST", headers={
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept": "application/json",
+        "User-Agent": "lab.m3d.pro",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            resp = json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        corpo = e.read().decode(errors="replace")[:200]
+        print(f"[oauth {p}: o provedor recusou a troca do código ({e.code}) {corpo}", flush=True)
+        return None, "O provedor recusou a autenticação."
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        print(f"[oauth {p}: falha de rede ao trocar o código: {e}", flush=True)
+        return None, "Não consegui falar com o provedor."
+
+    cl = _claims(resp.get("id_token", ""))
+    email = (cl.get("email") or "").strip().lower()
+    if not email:
+        return None, "O provedor não informou um e-mail."
+    # A Apple manda email_verified como texto; o Google, como booleano.
+    verificado = cl.get("email_verified")
+    if verificado in (False, "false"):
+        return None, "O e-mail da sua conta não está verificado no provedor."
+    nome = (cl.get("name") or cl.get("given_name") or "").strip()
+    return email, nome
+
+
+def entrar_por_provedor(p, email, nome):
+    """Devolve (cookie, destino). Cria conta pendente se ainda não existir."""
+    membros = ler_membros()
+    m = membros.get(email)
+    if m and m.get("status") == "aprovado":
+        m["provedor"] = p
+        m["ultimo_acesso"] = int(time.time())
+        gravar_membros(membros)
+        return assinar(email), "/index.html"
+
+    if m:                                   # existe, mas ainda não aprovado
+        return None, "/entrar.html?aviso=pendente"
+
+    if em_instalacao():                     # primeiro acesso: vira o admin
+        membros[email] = {"nome": nome or email.split("@")[0], "organizacao": "",
+                          "motivo": f"Primeiro acesso via {PROVEDORES[p]['nome']}",
+                          "papel": "admin", "status": "aprovado", "senha": "",
+                          "provedor": p, "criado": int(time.time())}
+        gravar_membros(membros)
+        print(f"[oauth {p}: primeiro acesso, {email} criado como admin", flush=True)
+        return assinar(email), "/index.html"
+
+    membros[email] = {"nome": nome or email.split("@")[0], "organizacao": "",
+                      "motivo": f"Cadastro via {PROVEDORES[p]['nome']}",
+                      "papel": "membro", "status": "pendente", "senha": "",
+                      "provedor": p, "criado": int(time.time())}
+    gravar_membros(membros)
+    print(f"[oauth {p}: {email} cadastrado, aguardando aprovação", flush=True)
+    return None, "/entrar.html?aviso=cadastrado"
+
 class Handler(SimpleHTTPRequestHandler):
     server_version = "labm3d/" + VERSAO
     sys_version = ""
@@ -368,6 +524,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_resp(200, {"ok": True, "email": email},
                                   cookie=self.cookie_sessao(assinar(email)))
 
+
+        if rota.startswith("/api/oauth/") and rota.endswith("/retorno"):
+            bruto = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode(
+                "utf-8", "replace")
+            return self.oauth_retorno(rota.split("/")[3],
+                                      urllib.parse.parse_qs(bruto))
+
         if rota == "/api/entrar":
             if limitado(ip):
                 return self.json_resp(429, {"erro": "Muitas tentativas. Espere cinco minutos."})
@@ -415,8 +578,59 @@ class Handler(SimpleHTTPRequestHandler):
 
         self.send_error(HTTPStatus.NOT_FOUND)
 
+    def query(self):
+        return urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+
+    def redir(self, destino, cookie=None):
+        self.send_response(303)
+        self.send_header("Location", destino)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def oauth_retorno(self, p, campos):
+        um = lambda k: (campos.get(k) or [""])[0]
+        if not provedor_ativo(p):
+            return self.redir("/entrar.html?aviso=indisponivel")
+        if um("error"):
+            print(f"[oauth {p}: o provedor devolveu erro: {um('error')[:80]}", flush=True)
+            return self.redir("/entrar.html?aviso=recusado")
+        if not conferir_estado(um("state"), p):
+            print(f"[oauth {p}: estado inválido ou expirado", flush=True)
+            return self.redir("/entrar.html?aviso=expirado")
+        codigo = um("code")
+        if not codigo:
+            return self.redir("/entrar.html?aviso=recusado")
+        email, nome = trocar_codigo(p, codigo)
+        if not email:
+            return self.redir("/entrar.html?aviso=falhou")
+        token, destino = entrar_por_provedor(p, email, nome)
+        return self.redir(destino, self.cookie_sessao(token) if token else None)
+
     def do_GET(self):
         rota = self.path.split("?")[0]
+
+
+        if rota == "/api/oauth/provedores":
+            return self.json_resp(200, {"provedores": [
+                {"id": p, "nome": PROVEDORES[p]["nome"]} for p in provedores_ativos()]})
+
+        if rota.startswith("/api/oauth/") and rota.endswith("/retorno"):
+            return self.oauth_retorno(rota.split("/")[3], self.query())
+
+        if rota.startswith("/api/oauth/"):
+            p = rota.split("/")[3]
+            if not provedor_ativo(p):
+                return self.redir("/entrar.html?aviso=indisponivel")
+            nonce = base64.urlsafe_b64encode(os.urandom(12)).decode().rstrip("=")
+            c = PROVEDORES[p]
+            args = {"client_id": c["id"], "redirect_uri": _redirect_uri(p),
+                    "response_type": "code", "scope": c["escopo"],
+                    "state": assinar_estado(p, nonce)}
+            if c["form_post"]:
+                args["response_mode"] = "form_post"
+            return self.redir(c["autorizar"] + "?" + urllib.parse.urlencode(args))
 
         if rota == "/api/estado":
             return self.json_resp(200, {"instalacao": em_instalacao(),
@@ -424,7 +638,8 @@ class Handler(SimpleHTTPRequestHandler):
                                         "versao": VERSAO,
                                         "commit": COMMIT,
                                         "versao_longa": VERSAO_LONGA,
-                                        "estado_alternativo": DADOS_ALTERNATIVO})
+                                        "estado_alternativo": DADOS_ALTERNATIVO,
+                                        "provedores": provedores_ativos()})
 
         if rota == "/api/eu":
             eu = self.quem()

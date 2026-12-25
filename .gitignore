@@ -18,3 +18,6 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 *.log
+
+*.env
+lab-m3d.env

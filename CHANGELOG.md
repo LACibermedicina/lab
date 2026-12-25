@@ -8,6 +8,34 @@ A numeração começa em 2.x porque as primeiras publicações já circularam
 identificadas como `labm3d/2.0` e `labm3d/2.1` no cabeçalho do servidor.
 Renumerar para 1.0 depois disso confundiria quem já viu aqueles números.
 
+## 2.4.0 — 25 de dezembro de 2026
+
+Login com Google e Apple, e revisão do cenário de produção.
+
+**Novo**
+- **Entrar com Google** e **Entrar com Apple** (OpenID Connect, fluxo de
+  código). Os botões só aparecem quando o servidor encontra as credenciais;
+  sem elas nada muda. O vínculo é pelo e-mail: conta já aprovada entra direto,
+  e-mail novo cria cadastro pendente de aprovação, e a primeira conta do
+  servidor vira administrador. E-mail não verificado no provedor é recusado.
+- `deploy/credenciais.sh`, que pergunta cada credencial e grava em
+  `/etc/lab-m3d.env` com permissão 600, fora do repositório.
+- `deploy/oauth.md`, com o passo a passo nos consoles do Google e da Apple,
+  incluindo o aviso de que a Apple exige programa pago e que seu client secret
+  é um JWT que expira em seis meses.
+
+**Alterado**
+- **Base factual revisada.** Cinco números novos, todos com fonte e link: os
+  quatro laboratórios produtores e o fato de que até março de 2025 apenas o
+  Butantan produzia; a reinauguração da fábrica da Funed e os cerca de 40% da
+  demanda nacional; a capacidade do Butantan indo de 600 mil para 1,2 milhão
+  de frascos por ano; o investimento federal de R$ 1,4 bilhão anunciado em
+  fevereiro de 2026; e os preços unitários de aquisição no contrato federal.
+- A apresentação passa a abrir com um bloco explicando que **o gargalo nacional
+  se deslocou** da produção para a distribuição, o que enfraquece o argumento
+  de escassez de soro e fortalece o argumento territorial. Dizer isso é mais
+  honesto do que manter a moldura antiga.
+
 ## 2.3.0 — 24 de dezembro de 2026
 
 Formação técnica, aspectos sociais e linha do tempo.

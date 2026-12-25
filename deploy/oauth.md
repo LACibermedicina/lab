@@ -1,0 +1,110 @@
+# Login com Google e Apple
+
+O servidor só mostra os botões quando encontra as credenciais. Sem elas, nada
+quebra: a tela de entrada continua funcionando com e-mail e senha.
+
+## Antes de tudo: HTTPS é obrigatório
+
+Google e Apple exigem que o endereço de retorno seja `https://` num domínio
+real. **Não funciona por IP nem por HTTP.** Então, antes de configurar:
+
+1. Crie o registro DNS do tipo **A** apontando `lab` para `159.223.22.82`.
+2. Rode a instalação com domínio e e-mail, para o certificado sair:
+
+```
+sudo bash /opt/lab-m3d/deploy/instalar.sh --dominio lab.m3d.pro --email voce@m3d.pro
+```
+
+3. Confirme que `https://lab.m3d.pro` abre antes de seguir.
+
+## Google
+
+1. Abra o Google Cloud Console e crie um projeto.
+2. Em **APIs e serviços → Tela de permissão OAuth**, configure a tela. Tipo
+   **Externo**, nome do app `lab.m3d.pro`, e-mail de suporte, e domínio
+   autorizado `m3d.pro`.
+3. Em **Credenciais → Criar credenciais → ID do cliente OAuth**, tipo
+   **Aplicativo da Web**.
+4. Em **URIs de redirecionamento autorizados**, cole exatamente:
+
+```
+https://lab.m3d.pro/api/oauth/google/retorno
+```
+
+5. Guarde o **ID do cliente** e a **chave secreta**.
+
+Enquanto o app estiver em modo de teste, só as contas listadas em "Usuários de
+teste" conseguem entrar. Para liberar a qualquer pessoa, publique o app.
+
+## Apple
+
+Mais trabalhoso e **exige o Apple Developer Program, que é pago** (cerca de
+US$ 99 por ano). Se não tiver, configure só o Google: o servidor mostra apenas
+o botão que estiver configurado.
+
+1. No portal da Apple, crie um **App ID** e habilite *Sign in with Apple*.
+2. Crie um **Services ID** — esse identificador é o seu `LAB_APPLE_ID`.
+3. Em *Configure*, registre o domínio `lab.m3d.pro` e a URL de retorno:
+
+```
+https://lab.m3d.pro/api/oauth/apple/retorno
+```
+
+4. Crie uma **Key** com *Sign in with Apple* habilitado e baixe o arquivo
+   `.p8`. Anote o **Key ID** e o seu **Team ID**.
+5. A Apple não usa uma senha fixa: o "client secret" é um JWT assinado com essa
+   chave, com validade máxima de seis meses. Gere-o numa máquina sua:
+
+```
+pip install pyjwt cryptography
+python3 - <<'EOF'
+import jwt, time
+chave = open("AuthKey_SEUKEYID.p8").read()
+print(jwt.encode(
+    {"iss": "SEU_TEAM_ID", "iat": int(time.time()),
+     "exp": int(time.time()) + 15552000,        # 180 dias
+     "aud": "https://appleid.apple.com", "sub": "SEU_SERVICES_ID"},
+    chave, algorithm="ES256", headers={"kid": "SEU_KEY_ID"}))
+EOF
+```
+
+O texto impresso é o `LAB_APPLE_SECRET`. **Ele expira**: marque no calendário
+para gerar outro antes dos seis meses, senão o botão da Apple para de funcionar.
+
+## Instalar as credenciais no servidor
+
+```
+sudo bash /opt/lab-m3d/deploy/credenciais.sh
+```
+
+O script pergunta cada valor, grava em `/etc/lab-m3d.env` com permissão `600`,
+e reinicia o serviço. Nada vai para o repositório — `.gitignore` já bloqueia
+arquivos de ambiente.
+
+Para conferir depois:
+
+```
+curl -s https://lab.m3d.pro/api/oauth/provedores
+```
+
+Deve listar os provedores configurados.
+
+## Como o acesso funciona
+
+- **Primeira conta do servidor:** quem entrar por Google ou Apple vira
+  administrador, do mesmo jeito que o primeiro acesso sem senha.
+- **Conta já aprovada com o mesmo e-mail:** entra direto, mesmo que tenha sido
+  criada com senha. O vínculo é pelo e-mail.
+- **E-mail novo:** cria cadastro pendente e avisa que um administrador precisa
+  aprovar. Ninguém entra sozinho.
+- **E-mail não verificado no provedor:** recusado.
+
+## Se der errado
+
+| O que aparece | O que é |
+|---|---|
+| `redirect_uri_mismatch` | A URL no console não bate com a daqui, caractere por caractere. |
+| Botão não aparece | Falta credencial, ou falta `LAB_BASE`. Veja `/api/oauth/provedores`. |
+| `aviso=expirado` | Passaram mais de 15 minutos entre clicar e voltar. Recomece. |
+| `aviso=falhou` | O provedor recusou a troca do código. O motivo está em `journalctl -u lab-m3d`. |
+| Apple parou de funcionar sozinha | O JWT de seis meses expirou. Gere outro. |

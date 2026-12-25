@@ -33,6 +33,7 @@
 
       <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
+      <div class="prov" id="prov" hidden><a href="api/oauth/google" style="text-decoration:none"><button class="btn prov-b" type="button"><svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4H24v7.2h12.1c-.2 2-1.6 5-4.5 7l-.1.3 6.5 5 .4.1c4.2-3.8 6.7-9.5 6.7-15.6z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-1.9 14.5-5.3l-6.9-5.3c-1.8 1.3-4.3 2.2-7.6 2.2-5.8 0-10.7-3.8-12.5-9l-.3.1-6.7 5.2-.1.3C7.9 41 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.5 28.6c-.5-1.4-.7-2.9-.7-4.6s.3-3.2.7-4.6v-.3l-6.8-5.3-.2.1A22 22 0 0 0 2 24c0 3.5.9 6.9 2.5 9.9l7-5.3z"/><path fill="#EA4335" d="M24 10.4c4.1 0 6.9 1.8 8.5 3.3l6.2-6C34.9 4.2 29.9 2 24 2 15.4 2 7.9 7 4.5 14.1l7 5.3c1.8-5.2 6.7-9 12.5-9z"/></svg>Cadastrar com Google</button></a><a href="api/oauth/apple" style="text-decoration:none"><button class="btn prov-b apple" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.7 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.5-.1-2.8.8-3.6.8-.7 0-1.9-.8-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7 0 0-2.4-.9-2.4-3.6zM14.3 5.4c.6-.8 1.1-1.9 1-3-1 0-2.2.6-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.3-.6 2.9-1.5z"/></svg>Cadastrar com Apple</button></a><div class="ou"><span>ou com e-mail e senha</span></div></div>
       <form id="form" class="sobe" novalidate>
         <div class="campo">
           <input type="text" id="nome" placeholder=" " autocomplete="name" required>
@@ -161,6 +162,40 @@
     }
     botao.disabled=false; botao.textContent="Pedir acesso";
   });
+})();
+
+/* mostra os botões só se o servidor tiver as credenciais */
+fetch("api/oauth/provedores").then(r=>r.ok?r.json():null).then(d=>{
+  if(!d || !d.provedores || !d.provedores.length) return;
+  const el = document.getElementById("prov"); if(!el) return;
+  const tem = p => d.provedores.some(x=>x.id===p);
+  el.querySelectorAll("a").forEach(a=>{ if(!tem(a.getAttribute("href").split("/").pop())) a.remove(); });
+  el.hidden = false;
+}).catch(()=>{});
+
+/* recados vindos do retorno do provedor */
+(function(){
+  const AVISOS = {
+    pendente:     ["info", "Sua conta existe, mas ainda não foi aprovada por um administrador."],
+    cadastrado:   ["ok",   "Cadastro criado. Um administrador precisa aprovar seu acesso antes da primeira entrada."],
+    indisponivel: ["erro", "Esse provedor não está configurado neste servidor."],
+    recusado:     ["erro", "O provedor recusou ou você cancelou a autenticação."],
+    expirado:     ["erro", "A tentativa expirou. Comece de novo."],
+    falhou:       ["erro", "Não consegui concluir a autenticação com o provedor."]
+  };
+  const a = new URLSearchParams(location.search).get("aviso");
+  if(!a || !AVISOS[a]) return;
+  const [tom, texto] = AVISOS[a];
+  const d = document.createElement("div");
+  d.className = "aviso " + tom;
+  d.setAttribute("role", tom === "erro" ? "alert" : "status");
+  d.textContent = texto;
+  const prov = document.getElementById("prov");
+  const form = document.querySelector("form");
+  const ancora = prov || form;
+  if (ancora && ancora.parentNode) ancora.parentNode.insertBefore(d, ancora);
+  else document.body.insertBefore(d, document.body.firstChild);
+  history.replaceState(null, "", location.pathname);
 })();
 </script>
 </body>
