@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual do sistema — lab.m3d.pro</title>
+<style>
+:root{--bg:#f4f8f6;--surface:#fff;--linha:#d3e3da;--tinta:#0d2219;--tinta2:#3f5c4e;--tinta3:#64806f;
+  --verde:#07704c;--verde-c:#e4f5ed;--verde-f:#05553a;--ambar:#8a5d00;--ambar-c:#fdf3df;
+  --vermelho:#a32830;--vermelho-c:#fdeced;--azul:#0a6c84;--azul-c:#e3f4f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tinta);
+  font:16px/1.68 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px;border-radius:4px}
+.pular{position:absolute;left:-9999px;background:var(--verde);color:#fff;padding:12px 18px;z-index:99}
+.pular:focus{left:0;top:0}
+header{background:var(--surface);border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:10}
+.topo{max-width:760px;margin:0 auto;padding:13px 18px;display:flex;align-items:center;gap:10px}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;text-decoration:none;color:inherit}
+.marca small{display:block;font-weight:400;font-size:12px;color:var(--tinta3)}
+.topo a.volta{margin-left:auto;font-size:14px;color:var(--verde-f);font-weight:600;
+  text-decoration:none;min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:8px}
+.topo a.volta:hover{background:var(--verde-c)}
+main{max-width:760px;margin:0 auto;padding:26px 18px 80px}
+h1{font-size:28px;line-height:1.2;margin:0 0 10px;letter-spacing:-.6px}
+h2{font-size:20px;margin:36px 0 10px;letter-spacing:-.3px;padding-top:10px;border-top:1px solid var(--linha)}
+h3{font-size:16.5px;margin:22px 0 6px}
+p{margin:0 0 12px}
+.lead{font-size:17px;color:var(--tinta2);margin-bottom:22px}
+ul,ol{margin:0 0 14px;padding-left:22px}
+li{margin-bottom:7px}
+.caixa{border:2px solid var(--linha);background:var(--surface);border-radius:12px;padding:16px 18px;margin:16px 0}
+.caixa.chave{background:var(--verde-c);border-color:var(--verde)}
+.caixa.aviso{background:var(--ambar-c);border-color:var(--ambar)}
+.caixa.erro{background:var(--vermelho-c);border-color:var(--vermelho)}
+.caixa.info{background:var(--azul-c);border-color:var(--azul)}
+.caixa .t{font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+.caixa.chave .t{color:var(--verde-f)} .caixa.aviso .t{color:var(--ambar)}
+.caixa.erro .t{color:var(--vermelho)} .caixa.info .t{color:var(--azul)}
+.caixa p:last-child{margin-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--linha);vertical-align:top}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--tinta2)}
+code{background:#eaf2ee;padding:2px 6px;border-radius:5px;font-size:14px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.indice{background:var(--surface);border:1px solid var(--linha);border-radius:12px;padding:16px 18px;margin:0 0 26px}
+.indice ol{margin:0;padding-left:20px}
+.indice a{color:var(--verde-f);text-decoration:none;font-weight:600}
+.indice a:hover{text-decoration:underline}
+@media(max-width:560px){h1{font-size:23px}h2{font-size:18px}}
+</style>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header><div class="topo">
+  <a class="marca" href="index.html">
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M12 6.5c-3.6 0-5.6 2.4-5.6 5.2 0 4.1 5.6 4.7 5.6 7.9 0 1.9-1.5 3-3.2 3" fill="none" stroke="#07704c" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M19 10h6.2l-2.1 4.1V22a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3v-7.9L14 10h5z" fill="none" stroke="#0a6c84" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+    <span>Manual<small>lab.m3d.pro</small></span></a>
+  <a class="volta" href="sistema.html">Abrir o sistema</a>
+</div></header>
+
+<main id="conteudo">
+<h1>Manual do sistema</h1>
+<p class="lead">Como registrar um acidente, o que cada campo significa e por que o sistema
+foi feito deste jeito. Escrito para quem vai usar na unidade, não para quem programou.</p>
+
+<div class="indice"><strong>Nesta página</strong>
+<ol>
+  <li><a href="#oque">Para que serve este sistema</a></li>
+  <li><a href="#privacidade">Por que não se escreve o nome da pessoa</a></li>
+  <li><a href="#registrar">Registrar um acidente, passo a passo</a></li>
+  <li><a href="#horas">As três horas, que são o coração de tudo</a></li>
+  <li><a href="#campos">O que significa cada campo</a></li>
+  <li><a href="#semsinal">Quando não há internet</a></li>
+  <li><a href="#unidades">Cadastrar unidades</a></li>
+  <li><a href="#painel">Ler o painel</a></li>
+  <li><a href="#contas">Contas e permissões</a></li>
+  <li><a href="#problemas">Quando algo dá errado</a></li>
+</ol></div>
+
+<h2 id="oque">1. Para que serve este sistema</h2>
+<p>O projeto inteiro existe para responder a uma pergunta: <strong>quanto tempo passa entre a
+picada e a primeira ampola de soro, e dá para encurtar esse tempo?</strong></p>
+<p>Este sistema é o instrumento que mede isso. Ele não substitui o prontuário, não substitui a
+notificação oficial e não serve para cuidar do paciente. Ele guarda, de cada atendimento, as
+poucas informações que permitem calcular o tempo e comparar antes e depois.</p>
+<div class="caixa chave"><div class="t">Em uma frase</div>
+<p>Sem registro de hora bem feito, o piloto termina sem conseguir provar nada — e um piloto que
+não prova não é repetido em outro município. O seu registro é o que torna o projeto defensável.</p></div>
+
+<h2 id="privacidade">2. Por que não se escreve o nome da pessoa</h2>
+<p>Este sistema <strong>não tem onde guardar</strong> nome, CPF, cartão do SUS, endereço,
+nome da mãe ou número de prontuário. Não é uma regra que alguém possa afrouxar depois: o campo
+simplesmente não existe no programa. Se você tentar mandar um desses dados, a gravação é
+recusada com um aviso.</p>
+<p>A razão é simples. Para medir tempo, não é preciso saber quem é a pessoa. E guardar dado de
+saúde identificável exige um conjunto de controles que um piloto pequeno não tem condições de
+manter com seriedade. Então o projeto escolheu não guardar.</p>
+<h3>Como se liga o registro à pessoa, quando é necessário</h3>
+<p>Pelo <strong>código do atendimento</strong> — o mesmo número que a sua unidade já usa na ficha
+de papel ou no prontuário. Esse vínculo fica com a unidade, fora deste sistema. Quem olha este
+sistema vê tempos; quem precisa do paciente usa o prontuário.</p>
+<div class="caixa aviso"><div class="t">O que isso exige de você</div>
+<p>Não escreva nome de pessoa no campo de observação. É o único lugar por onde um dado
+identificável poderia entrar sem ser barrado automaticamente.</p></div>
+
+<h2 id="registrar">3. Registrar um acidente, passo a passo</h2>
+<ol>
+  <li>Abra <strong>Registrar</strong>, a primeira aba.</li>
+  <li>Escreva o <strong>código do atendimento</strong>.</li>
+  <li>Toque no <strong>tipo de acidente</strong>.</li>
+  <li>Toque em <strong>Agora</strong> ao lado de cada hora, no momento em que ela acontece.</li>
+  <li>Complete o que souber. Tudo o mais é opcional.</li>
+  <li>Toque em <strong>Salvar o registro</strong>.</li>
+</ol>
+<div class="caixa info"><div class="t">Registro incompleto vale mais que registro nenhum</div>
+<p>Só o código e o tipo são obrigatórios. Se o plantão está corrido, salve com o que tem e
+complete depois. O erro que custa caro é deixar de registrar.</p></div>
+
+<h2 id="horas">4. As três horas, que são o coração de tudo</h2>
+<table>
+<tr><th style="width:30%">Hora</th><th>O que é, e de onde vem</th></tr>
+<tr><td><strong>Da picada</strong></td><td>Quando o acidente aconteceu. Vem do que a pessoa ou
+o acompanhante contar. Aproximado já serve — "umas duas da tarde" vira 14:00.</td></tr>
+<tr><td><strong>Da chegada</strong></td><td>Quando a pessoa entrou na unidade. Toque em Agora
+no momento em que ela chega.</td></tr>
+<tr><td><strong>Da primeira ampola</strong></td><td>Quando o soro <em>começou</em> a ser
+aplicado, não quando terminou.</td></tr>
+</table>
+<p>Assim que duas horas estiverem preenchidas, o sistema mostra o intervalo na hora. Se passar
+de 1h30 — o parâmetro da Nota Técnica Conjunta nº 127/2026 — a caixa fica amarela.</p>
+<div class="caixa aviso"><div class="t">A caixa amarela não é uma repreensão</div>
+<p>Ela não diz que alguém fez algo errado. Diz que aquele caso ficou acima do parâmetro, que é
+exatamente o que o projeto quer reduzir. Casos acima de 1h30 são a informação mais valiosa que
+este sistema coleta: são eles que mostram onde o tempo se perde.</p></div>
+<h3>Por que usar o botão Agora</h3>
+<p>Hora digitada de memória no fim do plantão erra, quase sempre para menos. Um toque no momento
+certo custa um segundo e é a diferença entre um dado que sustenta uma conclusão e um dado que
+não sustenta.</p>
+
+<h2 id="campos">5. O que significa cada campo</h2>
+<table>
+<tr><th style="width:27%">Campo</th><th>Para que serve</th></tr>
+<tr><td><strong>Código</strong></td><td>Liga este registro à ficha de papel. Obrigatório.</td></tr>
+<tr><td><strong>Tipo</strong></td><td>Serpente, escorpião, aranha ou outro. Obrigatório. Em Goiás
+o escorpião domina o volume, e por isso ele entra no sistema como caso normal.</td></tr>
+<tr><td><strong>Gravidade</strong></td><td>A classificação clínica do protocolo. Permite separar
+o tempo dos casos graves, que é o que mais importa.</td></tr>
+<tr><td><strong>Zona</strong></td><td>Rural ou urbana. Em município disperso, a diferença de tempo
+entre as duas é o achado principal.</td></tr>
+<tr><td><strong>Faixa de idade e sexo</strong></td><td>Faixa, nunca a idade exata nem a data de
+nascimento, para não identificar ninguém.</td></tr>
+<tr><td><strong>Unidade</strong></td><td>Onde foi atendido. Vem da lista da aba Unidades.</td></tr>
+<tr><td><strong>Aplicou soro</strong></td><td>Separa quem recebeu soro de quem não precisou.</td></tr>
+<tr><td><strong>Desfecho</strong></td><td>Em observação, alta, transferido ou óbito. Transferência
+é sinal de que a capacidade local foi insuficiente.</td></tr>
+<tr><td><strong>Observação</strong></td><td>O que ajuda a entender o caso: estrada ruim, demora
+no transporte, falta de ampola. <strong>Nunca nome de pessoa.</strong></td></tr>
+</table>
+
+<h2 id="semsinal">6. Quando não há internet</h2>
+<p>O sistema foi feito contando com conexão ruim. Se você salvar um registro e o servidor não
+responder, ele é guardado <strong>no próprio aparelho</strong> e aparece uma faixa amarela em
+baixo dizendo quantos estão guardados.</p>
+<p>Assim que a conexão voltar, eles sobem sozinhos. Também dá para tocar em
+<strong>Enviar agora</strong> na faixa.</p>
+<div class="caixa erro"><div class="t">Uma cautela importante</div>
+<p>Os registros guardados ficam só naquele aparelho e naquele navegador. Não limpe os dados do
+navegador, não use a aba anônima e não troque de celular enquanto a faixa amarela estiver
+aparecendo. Depois que ela some, está tudo no servidor.</p></div>
+
+<h2 id="unidades">7. Cadastrar unidades</h2>
+<p>A aba <strong>Unidades</strong> guarda onde há atendimento no território. Cadastre pelo menos
+a unidade de referência do município antes de começar a registrar casos.</p>
+<ul>
+  <li><strong>Referência</strong> — a unidade principal, com cadeia de frio e estoque de soro.</li>
+  <li><strong>Satélite</strong> — primeiro atendimento, acionamento e registro.</li>
+  <li><strong>Núcleo</strong> — ponto no território rural, com agente formado.</li>
+</ul>
+<p>Os campos de <strong>cadeia de frio</strong> e <strong>soro disponível</strong> são os que
+alimentam o cálculo de cobertura. Responda com honestidade: unidade marcada como tendo soro
+sem ter soro produz um mapa de cobertura falso, e um mapa falso é pior que nenhum.</p>
+
+<h2 id="painel">8. Ler o painel</h2>
+<table>
+<tr><th style="width:38%">Indicador</th><th>Como entender</th></tr>
+<tr><td><strong>Mediana até a primeira ampola</strong></td><td>O número central dos casos: metade
+levou menos, metade levou mais. É o indicador principal do piloto.</td></tr>
+<tr><td><strong>Dentro do parâmetro de 1h30</strong></td><td>Percentual de casos que ficaram
+dentro do parâmetro da norma.</td></tr>
+<tr><td><strong>Registros com as três horas</strong></td><td>A completude. Se cair, todos os
+outros indicadores perdem valor, porque passam a descrever só os casos bem registrados.</td></tr>
+<tr><td><strong>Unidades com soro e com frio</strong></td><td>A capacidade instalada do
+território, como ela é hoje.</td></tr>
+</table>
+<div class="caixa chave"><div class="t">Painel vazio é o esperado no começo</div>
+<p>O sistema começa sem nenhum dado operacional, de propósito. Ele existe para produzir esse
+dado, não para supô-lo. Qualquer sistema que já venha com números preenchidos está mostrando
+ficção.</p></div>
+
+<h2 id="contas">9. Contas e permissões</h2>
+<ul>
+  <li><strong>Visitante</strong> — lê a documentação do projeto e a lista de unidades. Não vê casos.</li>
+  <li><strong>Membro</strong> — registra casos e unidades, e vê o painel.</li>
+  <li><strong>Administrador</strong> — aprova novas contas e pode remover registros.</li>
+</ul>
+<p>Quem se cadastra fica <strong>pendente</strong> até um administrador aprovar. Ninguém entra
+sozinho. A primeira conta do servidor vira administrador automaticamente.</p>
+<p>Dá para entrar com e-mail e senha, e também com Google ou Apple quando o servidor estiver
+configurado para isso. O vínculo é pelo e-mail: quem já tinha conta com senha continua com a
+mesma conta ao entrar pelo Google.</p>
+
+<h2 id="problemas">10. Quando algo dá errado</h2>
+<table>
+<tr><th style="width:42%">O que aparece</th><th>O que fazer</th></tr>
+<tr><td>"Este sistema não guarda dado que identifique a pessoa"</td><td>Algum campo trouxe nome
+ou documento. Tire e salve de novo.</td></tr>
+<tr><td>"As horas estão fora de ordem"</td><td>A picada tem que vir antes da chegada, e a chegada
+antes da ampola. Confira se não trocou AM com PM.</td></tr>
+<tr><td>Faixa amarela embaixo não some</td><td>Sem conexão com o servidor. Os registros estão
+guardados. Toque em Enviar agora quando o sinal voltar.</td></tr>
+<tr><td>"Entre para ver os casos"</td><td>A sessão expirou. Entre de novo.</td></tr>
+<tr><td>Sua conta não entra</td><td>Pode estar pendente de aprovação. Fale com o administrador.</td></tr>
+</table>
+
+<div class="caixa info" style="margin-top:28px"><div class="t">Para quem administra o servidor</div>
+<p>A documentação técnica — instalação, proxy reverso, login com Google, Apple e Firebase,
+diagnóstico — está no repositório, em <code>deploy/oauth.md</code> e no <code>README.md</code>.
+O comando <code>sudo bash /opt/lab-m3d/deploy/acesso.sh</code> conserta a maior parte dos
+problemas de acesso e diz por onde entrar.</p></div>
+</main>
+</body>
+</html>

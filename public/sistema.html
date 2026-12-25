@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema — lab.m3d.pro</title>
+<style>
+:root{
+  --bg:#f4f8f6; --surface:#fff; --linha:#d3e3da; --linha2:#b9d2c5;
+  --tinta:#0d2219; --tinta2:#3f5c4e; --tinta3:#64806f;
+  --verde:#07704c; --verde-c:#e4f5ed; --verde-f:#05553a;
+  --ambar:#8a5d00; --ambar-c:#fdf3df; --vermelho:#a32830; --vermelho-c:#fdeced;
+  --azul:#0a6c84; --azul-c:#e3f4f7; --foco:#0a6c84;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tinta);
+  font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px;border-radius:4px}
+
+.pular{position:absolute;left:-9999px;background:var(--verde);color:#fff;padding:12px 18px;z-index:99;border-radius:0 0 8px 0}
+.pular:focus{left:0;top:0}
+
+header{background:var(--surface);border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:30}
+.topo{max-width:860px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.3px;text-decoration:none;color:inherit}
+.marca small{display:block;font-weight:400;font-size:12px;color:var(--tinta3)}
+.quem{margin-left:auto;font-size:13px;color:var(--tinta2);text-align:right}
+.quem a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;
+  border:2px solid var(--linha2);border-radius:10px;color:var(--verde-f);
+  font-weight:650;text-decoration:none}
+.quem a:hover{background:var(--verde-c);border-color:var(--verde)}
+
+nav{background:var(--surface);border-bottom:1px solid var(--linha);position:sticky;top:57px;z-index:29}
+.abas{max-width:860px;margin:0 auto;display:flex;overflow-x:auto;scrollbar-width:none}
+.abas::-webkit-scrollbar{display:none}
+.abas button{flex:1 0 auto;min-height:52px;padding:0 20px;border:0;background:none;cursor:pointer;
+  font:600 15px/1 inherit;color:var(--tinta2);border-bottom:3px solid transparent;white-space:nowrap}
+.abas button[aria-selected="true"]{color:var(--verde);border-bottom-color:var(--verde)}
+.abas button:hover{background:var(--verde-c)}
+
+main{max-width:860px;margin:0 auto;padding:20px 16px 64px}
+h1{font-size:24px;line-height:1.25;margin:4px 0 6px;letter-spacing:-.4px}
+h2{font-size:18px;margin:28px 0 10px;letter-spacing:-.2px}
+.sub{color:var(--tinta2);margin:0 0 20px;font-size:15px}
+
+.cartao{background:var(--surface);border:1px solid var(--linha);border-radius:14px;padding:18px;margin:0 0 16px}
+label{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
+.dica{font-weight:400;color:var(--tinta3);font-size:13.5px;display:block;margin-top:2px}
+input[type=text],input[type=number],input[type=datetime-local],select,textarea{
+  width:100%;min-height:52px;padding:13px 14px;font:16px inherit;color:var(--tinta);
+  background:var(--surface);border:2px solid var(--linha2);border-radius:10px}
+textarea{min-height:88px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{border-color:var(--foco)}
+.campo{margin:0 0 20px}
+.campo:last-child{margin-bottom:0}
+
+fieldset{border:0;padding:0;margin:0 0 20px}
+legend{font-weight:600;font-size:15px;padding:0;margin-bottom:8px}
+.opcoes{display:flex;flex-wrap:wrap;gap:8px}
+.opcoes label{display:flex;align-items:center;gap:9px;margin:0;min-height:52px;padding:0 16px;
+  border:2px solid var(--linha2);border-radius:10px;cursor:pointer;font-weight:500;background:var(--surface)}
+.opcoes input{width:22px;height:22px;margin:0;accent-color:var(--verde);flex-shrink:0}
+.opcoes label:has(input:checked){border-color:var(--verde);background:var(--verde-c);font-weight:650}
+.opcoes label:focus-within{outline:3px solid var(--foco);outline-offset:2px}
+
+.hora{display:flex;gap:8px;align-items:stretch}
+.hora input{flex:1;min-width:0}
+.agora{flex:0 0 auto;min-height:52px;padding:0 18px;border:2px solid var(--verde);background:var(--verde-c);
+  color:var(--verde-f);border-radius:10px;font:650 15px/1 inherit;cursor:pointer;white-space:nowrap}
+.agora:hover{background:var(--verde);color:#fff}
+
+.btn{min-height:56px;padding:0 26px;border-radius:12px;border:2px solid transparent;cursor:pointer;
+  font:700 16px/1 inherit;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.btn.principal{background:var(--verde);color:#fff;width:100%}
+.btn.principal:hover{background:var(--verde-f)}
+.btn.secundario{background:var(--surface);color:var(--tinta);border-color:var(--linha2)}
+.btn.secundario:hover{border-color:var(--verde);color:var(--verde-f)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+
+.aviso{padding:14px 16px;border-radius:10px;margin:0 0 16px;font-size:15px;border:2px solid}
+.aviso.ok{background:var(--verde-c);border-color:var(--verde);color:var(--verde-f)}
+.aviso.erro{background:var(--vermelho-c);border-color:var(--vermelho);color:var(--vermelho)}
+.aviso.atencao{background:var(--ambar-c);border-color:var(--ambar);color:var(--ambar)}
+.aviso.info{background:var(--azul-c);border-color:var(--azul);color:var(--azul)}
+.aviso:empty{display:none}
+
+.medida{background:var(--azul-c);border:2px solid var(--azul);border-radius:10px;padding:14px 16px;margin:0 0 20px}
+.medida b{font-size:21px;color:var(--azul);display:block}
+.medida span{font-size:14px;color:var(--tinta2)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 20px}
+.kpi{background:var(--surface);border:1px solid var(--linha);border-radius:12px;padding:16px}
+.kpi b{display:block;font-size:30px;line-height:1.05;color:var(--verde);letter-spacing:-.8px}
+.kpi span{display:block;font-size:13.5px;color:var(--tinta2);margin-top:6px;line-height:1.4}
+.kpi.vazio b{color:var(--tinta3)}
+
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--linha)}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--tinta2);font-weight:700}
+.rolagem{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.marca-t{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:650}
+.m-grave{background:var(--vermelho-c);color:var(--vermelho)}
+.m-moderado{background:var(--ambar-c);color:var(--ambar)}
+.m-leve{background:var(--verde-c);color:var(--verde-f)}
+
+.fila{position:fixed;left:16px;right:16px;bottom:16px;max-width:828px;margin:0 auto;
+  background:var(--ambar-c);border:2px solid var(--ambar);color:var(--ambar);
+  border-radius:12px;padding:13px 16px;font-size:14.5px;display:flex;gap:12px;align-items:center;z-index:40}
+.fila:empty,.fila[hidden]{display:none}
+.vazio-msg{text-align:center;color:var(--tinta2);padding:36px 16px}
+.vazio-msg p{margin:0 0 6px}
+
+@media(max-width:560px){
+  .opcoes label{flex:1 1 calc(50% - 4px)}
+  h1{font-size:21px}
+  .hora{flex-direction:column}
+  .agora{width:100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (prefers-contrast:more){
+  :root{--linha2:#5a7a6a;--tinta2:#243a30;--tinta3:#3f5c4e}
+}
+</style>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header>
+  <div class="topo">
+    <a class="marca" href="index.html">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M12 6.5c-3.6 0-5.6 2.4-5.6 5.2 0 4.1 5.6 4.7 5.6 7.9 0 1.9-1.5 3-3.2 3" fill="none" stroke="#07704c" stroke-width="2.3" stroke-linecap="round"/>
+        <path d="M19 10h6.2l-2.1 4.1V22a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3v-7.9L14 10h5z" fill="none" stroke="#0a6c84" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <span>Sistema<small>lab.m3d.pro</small></span>
+    </a>
+    <div class="quem" id="quem"></div>
+  </div>
+</header>
+
+<nav aria-label="Seções do sistema">
+  <div class="abas" role="tablist">
+    <button role="tab" id="t-registrar" aria-selected="true"  aria-controls="p-registrar">Registrar</button>
+    <button role="tab" id="t-casos"     aria-selected="false" aria-controls="p-casos">Casos</button>
+    <button role="tab" id="t-unidades"  aria-selected="false" aria-controls="p-unidades">Unidades</button>
+    <button role="tab" id="t-painel"    aria-selected="false" aria-controls="p-painel">Painel</button>
+  </div>
+</nav>
+
+<main id="conteudo">
+  <div class="aviso" id="recado" role="status" aria-live="polite"></div>
+
+  <!-- ============ REGISTRAR ============ -->
+  <section id="p-registrar" role="tabpanel" aria-labelledby="t-registrar">
+    <h1>Registrar um acidente</h1>
+    <p class="sub">Preencha o que souber agora. Só o código e o tipo são obrigatórios —
+    o resto pode ser completado depois. Registro incompleto vale mais que registro nenhum.</p>
+
+    <div class="aviso info">
+      <strong>Não escreva o nome da pessoa.</strong> Este sistema não guarda nome, CPF nem
+      endereço, de propósito. Use o código que a sua unidade já usa no papel, e é por ele
+      que você liga um ao outro.
+    </div>
+
+    <form id="form-caso" novalidate>
+      <div class="cartao">
+        <div class="campo">
+          <label for="codigo">Código do atendimento
+            <span class="dica">O número que a unidade já usa na ficha de papel</span></label>
+          <input type="text" id="codigo" name="codigo" required autocomplete="off" maxlength="30">
+        </div>
+
+        <fieldset>
+          <legend>Tipo de acidente</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="tipo" value="serpente" required> Serpente</label>
+            <label><input type="radio" name="tipo" value="escorpiao"> Escorpião</label>
+            <label><input type="radio" name="tipo" value="aranha"> Aranha</label>
+            <label><input type="radio" name="tipo" value="outro"> Outro</label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Gravidade</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="gravidade" value="leve"> Leve</label>
+            <label><input type="radio" name="gravidade" value="moderado"> Moderado</label>
+            <label><input type="radio" name="gravidade" value="grave"> Grave</label>
+          </div>
+        </fieldset>
+      </div>
+
+      <h2>As três horas</h2>
+      <p class="sub">São o coração do projeto. Toque em <strong>Agora</strong> no momento em que
+      cada coisa acontece — é assim que a hora sai certa.</p>
+
+      <div class="cartao">
+        <div class="campo">
+          <label for="t_picada">Hora da picada
+            <span class="dica">O que a pessoa contar. Aproximado já serve.</span></label>
+          <div class="hora">
+            <input type="datetime-local" id="t_picada" name="t_picada">
+            <button type="button" class="agora" data-agora="t_picada">Agora</button>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="t_chegada">Hora da chegada à unidade</label>
+          <div class="hora">
+            <input type="datetime-local" id="t_chegada" name="t_chegada">
+            <button type="button" class="agora" data-agora="t_chegada">Agora</button>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="t_ampola">Hora da primeira ampola
+            <span class="dica">Quando o soro começou a ser aplicado</span></label>
+          <div class="hora">
+            <input type="datetime-local" id="t_ampola" name="t_ampola">
+            <button type="button" class="agora" data-agora="t_ampola">Agora</button>
+          </div>
+        </div>
+        <div class="medida" id="medida" hidden aria-live="polite"></div>
+      </div>
+
+      <h2>Quem e onde</h2>
+      <div class="cartao">
+        <fieldset>
+          <legend>Zona</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="zona" value="rural"> Rural</label>
+            <label><input type="radio" name="zona" value="urbana"> Urbana</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Faixa de idade</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="faixa" value="0-9"> 0 a 9</label>
+            <label><input type="radio" name="faixa" value="10-19"> 10 a 19</label>
+            <label><input type="radio" name="faixa" value="20-39"> 20 a 39</label>
+            <label><input type="radio" name="faixa" value="40-59"> 40 a 59</label>
+            <label><input type="radio" name="faixa" value="60+"> 60 ou mais</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Sexo</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="sexo" value="f"> Feminino</label>
+            <label><input type="radio" name="sexo" value="m"> Masculino</label>
+            <label><input type="radio" name="sexo" value="outro"> Outro</label>
+          </div>
+        </fieldset>
+        <div class="campo">
+          <label for="unidade">Unidade que atendeu</label>
+          <select id="unidade" name="unidade"><option value="">Não informado</option></select>
+        </div>
+      </div>
+
+      <h2>Desfecho</h2>
+      <div class="cartao">
+        <fieldset>
+          <legend>Aplicou soro?</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="soro" value="sim"> Sim</label>
+            <label><input type="radio" name="soro" value="nao"> Não</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Como terminou</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="desfecho" value="observacao"> Em observação</label>
+            <label><input type="radio" name="desfecho" value="alta"> Alta</label>
+            <label><input type="radio" name="desfecho" value="transferido"> Transferido</label>
+            <label><input type="radio" name="desfecho" value="obito"> Óbito</label>
+          </div>
+        </fieldset>
+        <div class="campo">
+          <label for="obs">Observação
+            <span class="dica">Sem nome de pessoa. O que ajuda a entender o caso.</span></label>
+          <textarea id="obs" name="obs" maxlength="600"></textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn principal" id="salvar">Salvar o registro</button>
+    </form>
+  </section>
+
+  <!-- ============ CASOS ============ -->
+  <section id="p-casos" role="tabpanel" aria-labelledby="t-casos" hidden>
+    <h1>Casos registrados</h1>
+    <p class="sub">O que já foi registrado, do mais recente para o mais antigo.</p>
+    <div id="lista-casos"></div>
+  </section>
+
+  <!-- ============ UNIDADES ============ -->
+  <section id="p-unidades" role="tabpanel" aria-labelledby="t-unidades" hidden>
+    <h1>Unidades do território</h1>
+    <p class="sub">Onde há atendimento, quem tem geladeira e quem tem soro.
+    É esta lista que alimenta o cálculo de cobertura.</p>
+
+    <form id="form-unidade">
+      <div class="cartao">
+        <div class="campo">
+          <label for="u_nome">Nome da unidade</label>
+          <input type="text" id="u_nome" name="nome" required maxlength="120">
+        </div>
+        <fieldset>
+          <legend>Tipo</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="tipo" value="referencia" required> Referência</label>
+            <label><input type="radio" name="tipo" value="satelite"> Satélite</label>
+            <label><input type="radio" name="tipo" value="nucleo"> Núcleo</label>
+          </div>
+        </fieldset>
+        <div class="campo">
+          <label for="u_municipio">Município</label>
+          <input type="text" id="u_municipio" name="municipio" required maxlength="80">
+        </div>
+        <div class="campo">
+          <label for="u_uf">UF</label>
+          <input type="text" id="u_uf" name="uf" required maxlength="4" style="max-width:120px">
+        </div>
+        <fieldset>
+          <legend>Horário</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="horario" value="24h"> 24 horas</label>
+            <label><input type="radio" name="horario" value="comercial"> Comercial</label>
+            <label><input type="radio" name="horario" value="plantao"> Plantão</label>
+            <label><input type="radio" name="horario" value="eventual"> Eventual</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Tem cadeia de frio?</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="frio" value="sim"> Sim</label>
+            <label><input type="radio" name="frio" value="nao"> Não</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Tem soro disponível?</legend>
+          <div class="opcoes">
+            <label><input type="radio" name="soro" value="sim"> Sim</label>
+            <label><input type="radio" name="soro" value="nao"> Não</label>
+          </div>
+        </fieldset>
+        <button type="submit" class="btn principal">Salvar a unidade</button>
+      </div>
+    </form>
+    <div id="lista-unidades"></div>
+  </section>
+
+  <!-- ============ PAINEL ============ -->
+  <section id="p-painel" role="tabpanel" aria-labelledby="t-painel" hidden>
+    <h1>Painel</h1>
+    <p class="sub">Calculado a partir do que foi registrado. Nada aqui é estimativa.</p>
+    <div id="painel"></div>
+  </section>
+</main>
+
+<div class="fila" id="fila" hidden role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = t => String(t == null ? "" : t).replace(/[<>&"]/g, c =>
+  ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+
+const ROTULO = {
+  serpente:"Serpente", escorpiao:"Escorpião", aranha:"Aranha", outro:"Outro",
+  leve:"Leve", moderado:"Moderado", grave:"Grave",
+  observacao:"Em observação", alta:"Alta", transferido:"Transferido", obito:"Óbito",
+  referencia:"Referência", satelite:"Satélite", nucleo:"Núcleo",
+  "24h":"24 horas", comercial:"Comercial", plantao:"Plantão", eventual:"Eventual"
+};
+
+function recado(texto, tom){
+  const el = $("#recado");
+  el.textContent = texto || "";
+  el.className = "aviso " + (tom || "info");
+  if (texto) el.scrollIntoView({ block:"nearest" });
+}
+
+function duracao(min){
+  if (min == null) return "—";
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return h ? `${h}h ${String(m).padStart(2,"0")}min` : `${m} min`;
+}
+
+/* ---------- abas ---------- */
+$$('[role="tab"]').forEach(b => {
+  b.addEventListener("click", () => abrir(b.id.slice(2)));
+  b.addEventListener("keydown", ev => {
+    const abas = $$('[role="tab"]');
+    const i = abas.indexOf(b);
+    if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+      ev.preventDefault();
+      const alvo = abas[(i + (ev.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length];
+      alvo.focus(); abrir(alvo.id.slice(2));
+    }
+  });
+});
+
+function abrir(nome){
+  $$('[role="tab"]').forEach(b =>
+    b.setAttribute("aria-selected", String(b.id === "t-" + nome)));
+  $$('[role="tabpanel"]').forEach(p => { p.hidden = p.id !== "p-" + nome; });
+  recado("");
+  history.replaceState(null, "", "#" + nome);
+  if (nome === "casos")    carregarCasos();
+  if (nome === "unidades") carregarUnidades();
+  if (nome === "painel")   carregarPainel();
+}
+
+/* ---------- "Agora", a tecla que faz a hora sair certa ---------- */
+function agoraLocal(){
+  const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+  return d.toISOString().slice(0, 16);
+}
+$$("[data-agora]").forEach(b => b.addEventListener("click", () => {
+  const campo = $("#" + b.dataset.agora);
+  campo.value = agoraLocal();
+  campo.dispatchEvent(new Event("input"));
+  recado("Hora anotada: " + campo.value.replace("T", " às "), "ok");
+}));
+
+/* ---------- retorno imediato sobre o tempo ---------- */
+["t_picada","t_chegada","t_ampola"].forEach(id =>
+  $("#" + id).addEventListener("input", calcular));
+
+function calcular(){
+  const p = $("#t_picada").value, c = $("#t_chegada").value, a = $("#t_ampola").value;
+  const el = $("#medida");
+  const mins = (x, y) => (x && y) ? Math.round((new Date(y) - new Date(x)) / 60000) : null;
+  const ate = mins(p, a), chegou = mins(p, c);
+  if (ate == null && chegou == null) { el.hidden = true; return; }
+  if ((ate != null && ate < 0) || (chegou != null && chegou < 0)) {
+    el.hidden = false;
+    el.style.background = "var(--vermelho-c)"; el.style.borderColor = "var(--vermelho)";
+    el.innerHTML = '<b style="color:var(--vermelho)">As horas estão fora de ordem</b>' +
+      '<span>A picada vem antes da chegada, e a chegada antes da ampola.</span>';
+    return;
+  }
+  el.hidden = false;
+  if (ate != null) {
+    const passou = ate > 90;
+    el.style.background = passou ? "var(--ambar-c)" : "var(--azul-c)";
+    el.style.borderColor = passou ? "var(--ambar)" : "var(--azul)";
+    el.innerHTML = `<b style="color:${passou ? "var(--ambar)" : "var(--azul)"}">${duracao(ate)} até a primeira ampola</b>` +
+      `<span>${passou ? "Acima do parâmetro de 1h30 da NT Conjunta nº 127/2026."
+                      : "Dentro do parâmetro de 1h30."}${chegou != null ? " Chegada em " + duracao(chegou) + "." : ""}</span>`;
+  } else {
+    el.style.background = "var(--azul-c)"; el.style.borderColor = "var(--azul)";
+    el.innerHTML = `<b>${duracao(chegou)} até chegar</b><span>Falta a hora da primeira ampola.</span>`;
+  }
+}
+
+/* ---------- fila local: conexão ruim não pode perder registro ---------- */
+const FILA = "lab_fila_casos";
+const lerFila = () => { try { return JSON.parse(localStorage.getItem(FILA) || "[]"); } catch { return []; } };
+const gravarFila = f => { try { localStorage.setItem(FILA, JSON.stringify(f)); } catch {} };
+
+function mostrarFila(){
+  const f = lerFila(), el = $("#fila");
+  if (!f.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<span style="flex:1">${f.length} registro(s) guardado(s) neste aparelho, ainda não enviados.</span>` +
+    '<button type="button" class="btn secundario" style="min-height:44px;padding:0 16px" id="enviar-fila">Enviar agora</button>';
+  $("#enviar-fila").onclick = esvaziarFila;
+}
+
+async function esvaziarFila(){
+  const f = lerFila();
+  if (!f.length) return;
+  const restantes = [];
+  for (const item of f) {
+    try {
+      const r = await fetch("api/dados/casos", { method:"POST",
+        headers:{ "Content-Type":"application/json" }, body: JSON.stringify(item) });
+      if (!r.ok) restantes.push(item);
+    } catch { restantes.push(item); }
+  }
+  gravarFila(restantes);
+  mostrarFila();
+  recado(restantes.length
+    ? `Ainda faltam ${restantes.length}. Tente de novo quando a conexão melhorar.`
+    : "Tudo enviado.", restantes.length ? "atencao" : "ok");
+}
+window.addEventListener("online", esvaziarFila);
+
+/* ---------- gravar um caso ---------- */
+$("#form-caso").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  const d = {};
+  for (const [k, v] of f.entries()) if (String(v).trim()) d[k] = v;
+  if (!d.codigo) { recado("Escreva o código do atendimento.", "erro"); $("#codigo").focus(); return; }
+  if (!d.tipo)   { recado("Escolha o tipo de acidente.", "erro"); return; }
+  if (d.soro) d.soro = d.soro === "sim";
+
+  const b = $("#salvar");
+  b.disabled = true; b.textContent = "Salvando…";
+  try {
+    const r = await fetch("api/dados/casos", { method:"POST",
+      headers:{ "Content-Type":"application/json" }, body: JSON.stringify(d) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || "Não consegui salvar.");
+    ev.target.reset(); $("#medida").hidden = true;
+    recado("Registro salvo. Código " + d.codigo + ".", "ok");
+  } catch (e) {
+    const f2 = lerFila(); f2.push(d); gravarFila(f2); mostrarFila();
+    ev.target.reset(); $("#medida").hidden = true;
+    recado("Sem conexão com o servidor. O registro ficou guardado neste aparelho e vai " +
+           "ser enviado quando a conexão voltar. Não perdeu nada.", "atencao");
+  } finally {
+    b.disabled = false; b.textContent = "Salvar o registro";
+  }
+});
+
+/* ---------- listas ---------- */
+async function carregarCasos(){
+  const alvo = $("#lista-casos");
+  alvo.innerHTML = '<p class="vazio-msg">Carregando…</p>';
+  try {
+    const r = await fetch("api/dados/casos");
+    if (r.status === 401) { alvo.innerHTML = '<p class="vazio-msg">Entre para ver os casos.</p>'; return; }
+    const { itens = [] } = await r.json();
+    if (!itens.length) {
+      alvo.innerHTML = '<div class="vazio-msg"><p><strong>Nenhum caso registrado ainda.</strong></p>' +
+        '<p>Isso é esperado: o sistema começa vazio de propósito. Use a aba Registrar.</p></div>';
+      return;
+    }
+    const linhas = itens.slice().reverse().map(c => {
+      const mins = (c.t_picada && c.t_ampola)
+        ? Math.round((new Date(c.t_ampola) - new Date(c.t_picada)) / 60000) : null;
+      return `<tr><td><strong>${esc(c.codigo)}</strong></td>
+        <td>${esc(ROTULO[c.tipo] || c.tipo || "—")}</td>
+        <td>${c.gravidade ? `<span class="marca-t m-${esc(c.gravidade)}">${esc(ROTULO[c.gravidade])}</span>` : "—"}</td>
+        <td>${duracao(mins)}</td>
+        <td>${c.soro ? "Sim" : "—"}</td>
+        <td>${esc(ROTULO[c.desfecho] || "—")}</td></tr>`;
+    }).join("");
+    alvo.innerHTML = `<div class="cartao" style="padding:4px 10px"><div class="rolagem"><table>
+      <caption class="vazio-msg" style="padding:10px;text-align:left;caption-side:top">${itens.length} caso(s)</caption>
+      <thead><tr><th>Código</th><th>Tipo</th><th>Gravidade</th><th>Até a ampola</th><th>Soro</th><th>Desfecho</th></tr></thead>
+      <tbody>${linhas}</tbody></table></div></div>`;
+  } catch {
+    alvo.innerHTML = '<p class="vazio-msg">Não consegui carregar. Verifique a conexão.</p>';
+  }
+}
+
+async function carregarUnidades(){
+  const alvo = $("#lista-unidades");
+  try {
+    const r = await fetch("api/dados/unidades");
+    const { itens = [] } = await r.json();
+    const sel = $("#unidade");
+    sel.innerHTML = '<option value="">Não informado</option>' +
+      itens.map(u => `<option value="${esc(u.id)}">${esc(u.nome)}</option>`).join("");
+    if (!itens.length) {
+      alvo.innerHTML = '<div class="vazio-msg"><p><strong>Nenhuma unidade cadastrada.</strong></p>' +
+        '<p>Cadastre pelo menos a unidade de referência do município.</p></div>';
+      return;
+    }
+    alvo.innerHTML = `<h2>${itens.length} unidade(s)</h2>` + itens.map(u =>
+      `<div class="cartao"><strong style="font-size:17px">${esc(u.nome)}</strong>
+        <p class="sub" style="margin:4px 0 10px">${esc(ROTULO[u.tipo] || u.tipo)} ·
+        ${esc(u.municipio)}/${esc(u.uf)} · ${esc(ROTULO[u.horario] || "horário não informado")}</p>
+        <span class="marca-t ${u.frio ? "m-leve" : "m-moderado"}">${u.frio ? "Tem cadeia de frio" : "Sem cadeia de frio"}</span>
+        <span class="marca-t ${u.soro ? "m-leve" : "m-grave"}" style="margin-left:6px">${u.soro ? "Tem soro" : "Sem soro"}</span>
+      </div>`).join("");
+  } catch {
+    alvo.innerHTML = '<p class="vazio-msg">Não consegui carregar as unidades.</p>';
+  }
+}
+
+$("#form-unidade").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const f = new FormData(ev.target), d = {};
+  for (const [k, v] of f.entries()) if (String(v).trim()) d[k] = v;
+  d.frio = d.frio === "sim"; d.soro = d.soro === "sim";
+  try {
+    const r = await fetch("api/dados/unidades", { method:"POST",
+      headers:{ "Content-Type":"application/json" }, body: JSON.stringify(d) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || "Não consegui salvar.");
+    ev.target.reset();
+    recado("Unidade salva.", "ok");
+    carregarUnidades();
+  } catch (e) { recado(e.message, "erro"); }
+});
+
+async function carregarPainel(){
+  const alvo = $("#painel");
+  alvo.innerHTML = '<p class="vazio-msg">Calculando…</p>';
+  try {
+    const r = await fetch("api/indicadores");
+    if (r.status === 401) { alvo.innerHTML = '<p class="vazio-msg">Entre para ver o painel.</p>'; return; }
+    const d = await r.json();
+    const kpi = (v, t, vazio) =>
+      `<div class="kpi${v == null || v === 0 ? " vazio" : ""}"><b>${v == null ? "—" : v}</b><span>${t}</span></div>`;
+    alvo.innerHTML = `<div class="kpis">
+        ${kpi(d.casos, "casos registrados")}
+        ${kpi(d.mediana_ate_ampola == null ? null : duracao(d.mediana_ate_ampola), "mediana até a primeira ampola")}
+        ${kpi(d.dentro_de_90min == null ? null : d.dentro_de_90min + "%", "dentro do parâmetro de 1h30")}
+        ${kpi(d.completude == null ? null : d.completude + "%", "registros com as três horas")}
+        ${kpi(d.com_soro, "casos com soro aplicado")}
+        ${kpi(d.unidades, "unidades cadastradas")}
+        ${kpi(d.unidades_com_soro, "unidades com soro")}
+        ${kpi(d.unidades_com_frio, "unidades com cadeia de frio")}
+      </div>` + (d.casos
+        ? `<div class="cartao"><h2 style="margin-top:0">Por tipo de acidente</h2>
+            ${Object.entries(d.por_tipo).map(([k, v]) =>
+              `<p style="margin:0 0 6px">${esc(ROTULO[k] || k)}: <strong>${v}</strong></p>`).join("")}</div>`
+        : `<div class="aviso info"><strong>O painel está vazio, e isso é o esperado.</strong>
+            O sistema começa sem nenhum dado operacional: ele existe para produzir esse dado,
+            não para supô-lo. Cada caso registrado aparece aqui.</div>`);
+  } catch {
+    alvo.innerHTML = '<p class="vazio-msg">Não consegui calcular. Verifique a conexão.</p>';
+  }
+}
+
+/* ---------- início ---------- */
+fetch("api/eu").then(r => r.ok ? r.json() : null).then(u => {
+  $("#quem").innerHTML = u && u.email
+    ? esc(u.email) + (u.papel === "admin" ? " · administrador" : "")
+    : '<a href="entrar.html">Entrar</a>';
+}).catch(() => {});
+
+carregarUnidades();
+mostrarFila();
+esvaziarFila();
+const inicial = (location.hash || "").slice(1);
+abrir(["registrar","casos","unidades","painel"].includes(inicial) ? inicial : "registrar");
+</script>
+</body>
+</html>

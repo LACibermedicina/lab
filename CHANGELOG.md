@@ -8,6 +8,38 @@ A numeração começa em 2.x porque as primeiras publicações já circularam
 identificadas como `labm3d/2.0` e `labm3d/2.1` no cabeçalho do servidor.
 Renumerar para 1.0 depois disso confundiria quem já viu aqueles números.
 
+## 2.6.0 — 25 de dezembro de 2026
+
+O sistema passa a operar, e não apenas a apresentar o projeto.
+
+**Novo**
+- **Registro de acidentes** com as três horas — picada, chegada e primeira
+  ampola. Cada hora tem um botão **Agora**, de um toque, e o intervalo aparece
+  na hora, marcado em amarelo quando passa do parâmetro de 1h30 da NT Conjunta
+  nº 127/2026. Só código e tipo são obrigatórios: registro incompleto vale mais
+  que registro nenhum.
+- **Cadastro de unidades** com tipo, horário, cadeia de frio e soro disponível.
+- **Painel de indicadores** calculado a partir do que foi registrado: mediana
+  até a primeira ampola, proporção dentro de 1h30, completude dos três
+  carimbos, capacidade instalada. Nada estimado.
+- **Fila local**: sem conexão, o registro fica guardado no aparelho, com aviso
+  visível, e sobe sozinho quando a rede volta. Conexão ruim não perde registro.
+- **Manual do sistema** em `manual.html`, escrito para quem usa na unidade.
+
+**Privacidade, por desenho**
+- Não existe campo para nome, CPF, cartão do SUS, endereço, nome da mãe ou
+  prontuário. Não é validação que se afrouxe: o dado não tem onde ser
+  guardado, e uma tentativa de enviá-lo é recusada com explicação. O vínculo
+  com a pessoa é o código que a unidade já mantém no papel, fora do sistema.
+- Casos exigem conta para serem lidos. Unidades ficam abertas, por serem
+  informação de serviço.
+
+**Acessibilidade**
+- Alvos de toque de 52px, rótulo em todos os 43 campos, navegação por teclado
+  nas abas, foco visível, regiões `aria-live` para cada retorno, respeito a
+  `prefers-reduced-motion` e a `prefers-contrast`, e layout que funciona a
+  partir de 320px.
+
 ## 2.5.1 — 25 de dezembro de 2026
 
 Conserta o 502 por desencontro de porta.

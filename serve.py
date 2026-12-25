@@ -29,6 +29,7 @@ import base64
 import binascii
 import hashlib
 import hmac
+import datetime
 import json
 import os
 import re
@@ -237,6 +238,188 @@ def marcar_falha(ip):
 
 
 # ------------------------------------------------------------ handler
+
+
+# ============================================================
+# CAMADA OPERACIONAL — unidades, casos e indicadores
+# ============================================================
+# Decisão de privacidade, e ela é estrutural: não existe campo para nome,
+# documento ou endereço do acidentado. Não é uma validação que se possa
+# afrouxar depois — o dado simplesmente não tem onde ser guardado. O que liga
+# o registro à pessoa é um código que a própria unidade mantém no papel, fora
+# deste sistema. O piloto precisa medir tempo, não identificar gente.
+
+COLECOES = ("unidades", "casos")
+LIMITE_COLECAO = 20000
+
+
+def _arq(colecao):
+    return os.path.join(DADOS, f"{colecao}.json")
+
+
+def ler_colecao(colecao):
+    _garantir_dir()
+    caminho = _arq(colecao)
+    if not os.path.exists(caminho):
+        return []
+    try:
+        with open(caminho, encoding="utf-8") as f:
+            d = json.load(f)
+            return d if isinstance(d, list) else []
+    except (ValueError, OSError):
+        return []
+
+
+def gravar_colecao(colecao, itens):
+    _garantir_dir()
+    caminho = _arq(colecao)
+    tmp = caminho + ".tmp"
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600),
+              "w", encoding="utf-8") as f:
+        json.dump(itens, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, caminho)
+
+
+# ---- validação -------------------------------------------------------
+RE_QUANDO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
+
+ESQUEMAS = {
+    "unidades": {
+        "nome":      ("texto", 120, True),
+        "tipo":      ("opcao", ("referencia", "satelite", "nucleo"), True),
+        "municipio": ("texto", 80, True),
+        "uf":        ("texto", 4, True),
+        "lat":       ("numero", (-90.0, 90.0), False),
+        "lon":       ("numero", (-180.0, 180.0), False),
+        "horario":   ("opcao", ("24h", "comercial", "plantao", "eventual"), False),
+        "frio":      ("bool", None, False),
+        "soro":      ("bool", None, False),
+        "telefone":  ("texto", 40, False),
+        "obs":       ("texto", 600, False),
+    },
+    "casos": {
+        "codigo":     ("texto", 30, True),
+        "tipo":       ("opcao", ("serpente", "escorpiao", "aranha", "outro"), True),
+        "gravidade":  ("opcao", ("leve", "moderado", "grave"), False),
+        "t_picada":   ("quando", None, False),
+        "t_chegada":  ("quando", None, False),
+        "t_ampola":   ("quando", None, False),
+        "unidade":    ("texto", 40, False),
+        "zona":       ("opcao", ("rural", "urbana"), False),
+        "faixa":      ("opcao", ("0-9", "10-19", "20-39", "40-59", "60+"), False),
+        "sexo":       ("opcao", ("f", "m", "outro"), False),
+        "soro":       ("bool", None, False),
+        "desfecho":   ("opcao", ("observacao", "alta", "transferido", "obito"), False),
+        "lat":        ("numero", (-90.0, 90.0), False),
+        "lon":        ("numero", (-180.0, 180.0), False),
+        "obs":        ("texto", 600, False),
+    },
+}
+
+# Campos que este sistema recusa de propósito. Se chegarem, a gravação falha
+# com uma explicação, em vez de guardar calado o que não deveria existir.
+PROIBIDOS = {"nome", "paciente", "cpf", "rg", "cns", "endereco", "telefone_paciente",
+             "mae", "nascimento", "prontuario"}
+
+
+def validar(colecao, d):
+    """Devolve (limpo, erro). O que não está no esquema é descartado."""
+    if not isinstance(d, dict):
+        return None, "Formato inválido."
+    esquema = ESQUEMAS[colecao]
+    achados = PROIBIDOS & {k.lower() for k in d}
+    if colecao == "casos" and achados:
+        return None, ("Este sistema não guarda dado que identifique a pessoa. "
+                      "Remova: " + ", ".join(sorted(achados)) + ".")
+    limpo = {}
+    for campo, (tipo, regra, obrigatorio) in esquema.items():
+        v = d.get(campo)
+        vazio = v is None or (isinstance(v, str) and not v.strip())
+        if vazio:
+            if obrigatorio:
+                return None, f"O campo '{campo}' é obrigatório."
+            continue
+        if tipo == "texto":
+            v = str(v).strip()
+            if len(v) > regra:
+                return None, f"O campo '{campo}' passa de {regra} caracteres."
+        elif tipo == "opcao":
+            v = str(v).strip().lower()
+            if v not in regra:
+                return None, f"Valor inválido em '{campo}'."
+        elif tipo == "numero":
+            try:
+                v = float(v)
+            except (TypeError, ValueError):
+                return None, f"O campo '{campo}' precisa ser um número."
+            if not (regra[0] <= v <= regra[1]):
+                return None, f"O campo '{campo}' está fora da faixa."
+        elif tipo == "bool":
+            v = bool(v)
+        elif tipo == "quando":
+            v = str(v).strip()
+            if not RE_QUANDO.match(v):
+                return None, f"A data e hora de '{campo}' precisam estar completas."
+        limpo[campo] = v
+
+    if colecao == "casos":
+        ordem = [("t_picada", "t_chegada"), ("t_chegada", "t_ampola")]
+        for a, b in ordem:
+            if limpo.get(a) and limpo.get(b) and limpo[b] < limpo[a]:
+                return None, "As horas estão fora de ordem: a picada vem antes da chegada, e a chegada antes da ampola."
+    return limpo, None
+
+
+def minutos(a, b):
+    """Minutos entre dois carimbos, ou None se faltar algum."""
+    if not a or not b:
+        return None
+    try:
+        fa = datetime.datetime.fromisoformat(a)
+        fb = datetime.datetime.fromisoformat(b)
+    except ValueError:
+        return None
+    d = (fb - fa).total_seconds() / 60
+    return int(d) if 0 <= d <= 60 * 24 * 7 else None
+
+
+def mediana(xs):
+    xs = sorted(x for x in xs if x is not None)
+    if not xs:
+        return None
+    n = len(xs)
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+
+
+def indicadores():
+    """O que o piloto precisa provar, calculado a partir do que foi registrado."""
+    casos = ler_colecao("casos")
+    unidades = ler_colecao("unidades")
+    n = len(casos)
+    ate_ampola = [minutos(c.get("t_picada"), c.get("t_ampola")) for c in casos]
+    ate_chegada = [minutos(c.get("t_picada"), c.get("t_chegada")) for c in casos]
+    completos = sum(1 for c in casos
+                    if c.get("t_picada") and c.get("t_chegada") and c.get("t_ampola"))
+    por_tipo, por_desfecho = {}, {}
+    for c in casos:
+        por_tipo[c.get("tipo", "?")] = por_tipo.get(c.get("tipo", "?"), 0) + 1
+        if c.get("desfecho"):
+            por_desfecho[c["desfecho"]] = por_desfecho.get(c["desfecho"], 0) + 1
+    validos = [m for m in ate_ampola if m is not None]
+    return {
+        "casos": n,
+        "unidades": len(unidades),
+        "com_soro": sum(1 for c in casos if c.get("soro")),
+        "completude": round(completos / n * 100) if n else None,
+        "mediana_ate_ampola": mediana(ate_ampola),
+        "mediana_ate_chegada": mediana(ate_chegada),
+        "dentro_de_90min": (round(sum(1 for m in validos if m <= 90) / len(validos) * 100)
+                            if validos else None),
+        "por_tipo": por_tipo,
+        "por_desfecho": por_desfecho,
+        "unidades_com_soro": sum(1 for u in unidades if u.get("soro")),
+        "unidades_com_frio": sum(1 for u in unidades if u.get("frio")),
+    }
 
 # ============================================================
 # LOGIN COM GOOGLE E APPLE (OpenID Connect, fluxo de código)
@@ -622,6 +805,51 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_resp(200, {"ok": True, "email": email, "destino": destino},
                                   cookie=self.cookie_sessao(token))
 
+
+        if rota.startswith("/api/dados/"):
+            partes = rota.split("/")
+            col = partes[3]
+            if col not in COLECOES:
+                return self.json_resp(404, {"erro": "Coleção desconhecida."})
+            eu = self.quem()
+            if not eu:
+                return self.json_resp(401, {"erro": "Entre para gravar."})
+            itens = ler_colecao(col)
+            if len(itens) >= LIMITE_COLECAO:
+                return self.json_resp(507, {"erro": "Limite da coleção atingido."})
+            d = self.ler_json()
+            if d is None:
+                return self.json_resp(400, {"erro": "Corpo inválido."})
+            if d.get("remover"):
+                if eu["papel"] != "admin":
+                    return self.json_resp(403, {"erro": "Só um administrador remove registros."})
+                alvo = str(d.get("remover"))
+                restantes = [x for x in itens if x.get("id") != alvo]
+                if len(restantes) == len(itens):
+                    return self.json_resp(404, {"erro": "Registro não encontrado."})
+                gravar_colecao(col, restantes)
+                print(f"[dados] {eu['email']} removeu {col}/{alvo}", flush=True)
+                return self.json_resp(200, {"ok": True, "removidos": 1})
+            limpo, erro = validar(col, d)
+            if erro:
+                return self.json_resp(400, {"erro": erro})
+            ident = str(d.get("id") or "").strip()
+            if ident:
+                for i, x in enumerate(itens):
+                    if x.get("id") == ident:
+                        limpo.update({"id": ident, "criado": x.get("criado"),
+                                      "por": x.get("por"), "alterado": int(time.time()),
+                                      "alterado_por": eu["email"]})
+                        itens[i] = limpo
+                        gravar_colecao(col, itens)
+                        return self.json_resp(200, {"ok": True, "item": limpo})
+                return self.json_resp(404, {"erro": "Registro não encontrado."})
+            limpo.update({"id": secrets.token_hex(8), "criado": int(time.time()),
+                          "por": eu["email"]})
+            itens.append(limpo)
+            gravar_colecao(col, itens)
+            return self.json_resp(201, {"ok": True, "item": limpo})
+
         if rota == "/api/entrar":
             if limitado(ip):
                 return self.json_resp(429, {"erro": "Muitas tentativas. Espere cinco minutos."})
@@ -744,6 +972,22 @@ class Handler(SimpleHTTPRequestHandler):
             if c["form_post"]:
                 args["response_mode"] = "form_post"
             return self.redir(c["autorizar"] + "?" + urllib.parse.urlencode(args))
+
+
+        if rota == "/api/indicadores":
+            if not self.quem():
+                return self.json_resp(401, {"erro": "Entre para ver os indicadores."})
+            return self.json_resp(200, indicadores())
+
+        if rota.startswith("/api/dados/"):
+            col = rota.split("/")[3]
+            if col not in COLECOES:
+                return self.json_resp(404, {"erro": "Coleção desconhecida."})
+            # As unidades são informação de serviço e ficam abertas. Os casos
+            # são dado de saúde e exigem conta, mesmo sem identificação.
+            if col != "unidades" and not self.quem():
+                return self.json_resp(401, {"erro": "Entre para ver os casos."})
+            return self.json_resp(200, {"itens": ler_colecao(col)})
 
         if rota == "/api/estado":
             return self.json_resp(200, {"instalacao": em_instalacao(),
