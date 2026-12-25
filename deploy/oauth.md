@@ -108,3 +108,37 @@ Deve listar os provedores configurados.
 | `aviso=expirado` | Passaram mais de 15 minutos entre clicar e voltar. Recomece. |
 | `aviso=falhou` | O provedor recusou a troca do código. O motivo está em `journalctl -u lab-m3d`. |
 | Apple parou de funcionar sozinha | O JWT de seis meses expirou. Gere outro. |
+
+## Se você já tem um proxy reverso
+
+Se o TLS dos seus subdomínios já é resolvido por outro proxy (Nginx Proxy
+Manager, Traefik, Caddy, ou um nginx seu), **não use o nginx do instalador** —
+os dois brigariam pela porta 443. Instale só o serviço:
+
+```
+sudo bash /opt/lab-m3d/deploy/instalar.sh --atras-de-proxy --porta 8099
+```
+
+Isso faz três coisas: não instala nem configura nginx; escuta em `0.0.0.0:8099`,
+para o proxy alcançar; e marca o cookie de sessão como `Secure` e lê o IP real
+do cliente, já que quem termina o TLS é o proxy.
+
+No seu proxy, aponte `lab.m3d.pro` para `http://159.223.22.82:8099` e repasse os
+cabeçalhos de origem:
+
+```
+proxy_set_header Host              $host;
+proxy_set_header X-Real-IP         $remote_addr;
+proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+Em painel gráfico, as opções costumam se chamar *Block Common Exploits* e
+*Websockets* — nenhuma é necessária — e o repasse de cabeçalhos é padrão.
+
+Sem `X-Real-IP` ou `X-Forwarded-For`, o servidor vê só o IP do proxy e o
+limitador de tentativas de login passaria a valer para todo mundo junto: três
+erros de uma pessoa barrariam as outras.
+
+O `LAB_BASE` continua sendo `https://lab.m3d.pro`, porque é o endereço que o
+navegador usa e o que o Google precisa ver no retorno.

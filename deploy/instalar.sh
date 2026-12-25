@@ -15,6 +15,7 @@
 #   --email E          e-mail para o Let's Encrypt (padrão: sem e-mail)
 #   --sem-tls          não tentar certificado
 #   --sem-nginx        só o serviço, sem proxy nem domínio
+#   --atras-de-proxy   você já tem proxy reverso com TLS na frente
 #   --senha USUARIO:SENHA   protege o site com autenticação básica
 #   --sem-senha        remove a autenticação básica
 #   --com-ip           faz o nginx responder também pelo IP do servidor,
@@ -46,6 +47,7 @@ while [[ $# -gt 0 ]]; do
     --senha)     BASICA="$2";  shift 2 ;;
     --sem-tls)   USAR_TLS=0;   shift ;;
     --sem-nginx) USAR_NGINX=0; shift ;;
+    --atras-de-proxy|--atras-proxy|--proxy) USAR_NGINX=0; EXTERNO=1; shift ;;
     --local)     LOCAL=1;      shift ;;
     --com-ip)    COM_IP=1;     shift ;;
     --sem-senha) TIRAR_SENHA=1; shift ;;
@@ -178,8 +180,11 @@ echo "    $(find "$ALVO/public" -type f | wc -l) arquivo(s) publicados"
 # --------------------------------------------------------------- 4. systemd
 IP_SERVIDOR="$( (hostname -I 2>/dev/null || true) | awk '{print $1}' || true)"
 
+EXTERNO="${EXTERNO:-0}"
 EH_HTTPS=0
 if [[ $USAR_NGINX -eq 1 && -d "/etc/letsencrypt/live/${DOMINIO}" ]]; then EH_HTTPS=1; fi
+# proxy reverso externo: ele termina o TLS e repassa o IP do cliente
+if [[ $EXTERNO -eq 1 ]]; then EH_HTTPS=1; fi
 
 passo "Configurando o serviço systemd"
 cat > "/etc/systemd/system/${SERVICO}.service" <<UNIT
@@ -197,6 +202,7 @@ Environment=LAB_ROOT=${ALVO}/public
 Environment=LAB_HOST=${BIND}
 Environment=LAB_DADOS=/var/lib/lab-m3d
 Environment=LAB_HTTPS=${EH_HTTPS}
+Environment=LAB_PROXY=${EXTERNO}
 ExecStart=/usr/bin/python3 ${ALVO}/serve.py
 Restart=always
 RestartSec=3

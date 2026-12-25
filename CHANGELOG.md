@@ -8,6 +8,24 @@ A numeração começa em 2.x porque as primeiras publicações já circularam
 identificadas como `labm3d/2.0` e `labm3d/2.1` no cabeçalho do servidor.
 Renumerar para 1.0 depois disso confundiria quem já viu aqueles números.
 
+## 2.4.1 — 25 de dezembro de 2026
+
+Suporte a proxy reverso externo.
+
+**Novo**
+- `--atras-de-proxy` no instalador, para quem já tem Nginx Proxy Manager,
+  Traefik, Caddy ou nginx próprio terminando o TLS. Instala só o serviço, sem
+  disputar a porta 443, escuta em `0.0.0.0`, marca o cookie como `Secure` e
+  lê o IP real do cliente.
+- `LAB_PROXY=1` faz o servidor ler `X-Real-IP` ou a última entrada de
+  `X-Forwarded-For`. Os cabeçalhos só são considerados quando essa variável
+  está ligada, porque qualquer cliente pode forjá-los.
+
+**Corrigido**
+- Atrás de proxy reverso, o limitador de tentativas de login via sempre o IP
+  do proxy. Três erros de uma pessoa barrariam todas as outras por cinco
+  minutos. Agora o limite é por cliente de verdade.
+
 ## 2.4.0 — 25 de dezembro de 2026
 
 Login com Google e Apple, e revisão do cenário de produção.

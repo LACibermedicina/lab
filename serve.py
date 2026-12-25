@@ -18,6 +18,7 @@ Variáveis de ambiente:
   LAB_HOST   interface                            (padrão 0.0.0.0)
   LAB_DADOS  diretório de estado                  (padrão /var/lib/lab-m3d)
   LAB_HTTPS  1 se houver HTTPS na frente          (marca o cookie como Secure)
+  LAB_PROXY  1 se houver proxy reverso na frente  (lê o IP real do cliente)
 
 Linha de comando:
   python3 serve.py --criar-admin EMAIL [SENHA]   cria ou promove um admin
@@ -46,6 +47,9 @@ PORTA = int(os.environ.get("LAB_PORT", "8099"))
 HOST = os.environ.get("LAB_HOST", "0.0.0.0")
 DADOS = os.environ.get("LAB_DADOS", "/var/lib/lab-m3d")
 HTTPS = os.environ.get("LAB_HTTPS", "0") == "1"
+# Atrás de um proxy reverso, client_address é sempre o proxy. Sem isto, três
+# falhas de login de qualquer pessoa barrariam todo mundo.
+ATRAS_DE_PROXY = os.environ.get("LAB_PROXY", "0") == "1"
 
 ARQ_VERSAO = os.path.join(AQUI, "VERSION")
 
@@ -459,7 +463,7 @@ class Handler(SimpleHTTPRequestHandler):
     # ---------- rotas da API
     def do_POST(self):
         rota = self.path.split("?")[0]
-        ip = self.client_address[0]
+        ip = self.ip_cliente()
 
         if rota == "/api/cadastro":
             d = self.ler_json() or {}
@@ -577,6 +581,23 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_resp(200, {"ok": True})
 
         self.send_error(HTTPStatus.NOT_FOUND)
+
+    def ip_cliente(self):
+        """O IP de quem pediu, mesmo atrás de proxy reverso.
+
+        Os cabeçalhos só são considerados quando LAB_PROXY=1, porque qualquer
+        cliente pode forjá-los. Em X-Forwarded-For toma-se a última entrada:
+        é a que o proxy de confiança acrescentou, e o que vier antes dela pode
+        ter sido inventado por quem chamou.
+        """
+        if ATRAS_DE_PROXY:
+            real = (self.headers.get("X-Real-IP") or "").strip()
+            if real:
+                return real
+            enc = (self.headers.get("X-Forwarded-For") or "").strip()
+            if enc:
+                return enc.split(",")[-1].strip()
+        return self.client_address[0]
 
     def query(self):
         return urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
@@ -811,6 +832,7 @@ def cmd_diagnostico():
             print("    sudo python3 %s --criar-admin seu@email" % os.path.abspath(__file__))
 
     linha("cookie marcado Secure", "sim" if HTTPS else "não (sem HTTPS na frente)")
+    linha("lê IP real atrás de proxy", "sim" if ATRAS_DE_PROXY else "não")
     print("\n%s\n" % ("tudo certo" if ok else "há itens a verificar acima"))
 
 
@@ -826,7 +848,7 @@ lab.m3d.pro — servidor e cadastro de membros
   python3 serve.py --versao             mostra a versão
   python3 serve.py --ajuda              mostra isto
 
-Variáveis: LAB_PORT, LAB_ROOT, LAB_HOST, LAB_DADOS, LAB_HTTPS
+Variáveis: LAB_PORT, LAB_ROOT, LAB_HOST, LAB_DADOS, LAB_HTTPS, LAB_PROXY
 """
 
 
